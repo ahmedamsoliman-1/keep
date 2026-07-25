@@ -10,6 +10,7 @@ import {
 import { getAdminFirestore } from "@/lib/firebase-admin";
 import { hasTrustedOrigin } from "@/lib/request-security";
 import { getSessionUser } from "@/lib/session";
+import { trackKeepEvent } from "@/lib/trail-pulse";
 
 export async function POST(
   request: NextRequest,
@@ -92,6 +93,16 @@ export async function POST(
         409,
       );
     }
+    trackKeepEvent({
+      id: `environment.bulk:${parsed.data.operationId}`,
+      event: "environment.variables.bulk.updated",
+      userId: user.id,
+      properties: {
+        environmentId,
+        operationCount:
+          parsed.data.updates.length + parsed.data.deleteIds.length,
+      },
+    });
     return successResponse(result, requestId);
   } catch {
     return errorResponse(

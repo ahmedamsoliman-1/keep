@@ -17,6 +17,7 @@ import {
   getClipboardConfiguration,
 } from "@/lib/firebase-admin";
 import { getRequestPrincipal, getWriteAccess } from "@/lib/request-auth";
+import { trackKeepEvent } from "@/lib/trail-pulse";
 
 export const dynamic = "force-dynamic";
 
@@ -119,6 +120,17 @@ export async function POST(request: NextRequest) {
         type: "created",
         itemId: dto.id,
         item: dto,
+      });
+      trackKeepEvent({
+        event: "clipboard.item.created",
+        userId: access.ownerId,
+        properties: {
+          itemId: dto.id,
+          originClient: dto.originClient,
+          sensitivity: dto.sensitivity,
+          persistenceMode: dto.persistenceMode,
+          sizeBytes: dto.byteLength,
+        },
       });
     }
     return successResponse(

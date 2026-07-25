@@ -11,6 +11,7 @@ import { getAdminFirestore } from "@/lib/firebase-admin";
 import { getRequestPrincipal } from "@/lib/request-auth";
 import { hasTrustedOrigin } from "@/lib/request-security";
 import { getSessionUser } from "@/lib/session";
+import { trackKeepEvent } from "@/lib/trail-pulse";
 
 export async function GET(
   request: NextRequest,
@@ -103,6 +104,11 @@ export async function POST(
         requestId,
         409,
       );
+    trackKeepEvent({
+      event: "variable.created",
+      userId: user.id,
+      properties: { environmentId, variableId: result.variable.id },
+    });
     return successResponse(result, requestId, 201);
   } catch {
     return errorResponse(

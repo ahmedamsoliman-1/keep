@@ -13,6 +13,7 @@ import {
 import { getAdminFirestore } from "@/lib/firebase-admin";
 import { hasTrustedOrigin } from "@/lib/request-security";
 import { getSessionUser } from "@/lib/session";
+import { trackKeepEvent } from "@/lib/trail-pulse";
 
 function conflict(requestId: string, expected: number, current: number) {
   return errorResponse(
@@ -64,6 +65,11 @@ export async function PATCH(
       parsed.data.expectedVersion,
       result.conflictVersion,
     );
+  trackKeepEvent({
+    event: "environment.updated",
+    userId: user.id,
+    properties: { environmentId },
+  });
   return successResponse(result, requestId);
 }
 
@@ -105,5 +111,10 @@ export async function DELETE(
       parsed.data.expectedVersion,
       result.conflictVersion,
     );
+  trackKeepEvent({
+    event: "environment.deleted",
+    userId: user.id,
+    properties: { environmentId },
+  });
   return successResponse(result, requestId);
 }
