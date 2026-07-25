@@ -12,4 +12,4 @@ allowBuilds:
   sharp: true
 
 minimumReleaseAgeExclude:
-  - '@aamsdn/trail-pulse@0.1.0'
+  - "@aamsdn/trail-pulse@0.1.0"
