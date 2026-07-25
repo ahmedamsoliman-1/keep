@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
     trackKeepEvent({
       event: "password.created",
       userId: access.ownerId,
-      properties: { passwordId: result.id },
+      properties: { passwordId: result.item.id },
     });
     return successResponse(result, requestId, 201);
   } catch {
