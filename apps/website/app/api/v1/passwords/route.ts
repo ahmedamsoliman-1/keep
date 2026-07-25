@@ -10,6 +10,7 @@ import {
 import { isPasswordsEnabled } from "@/lib/features";
 import { getAdminFirestore } from "@/lib/firebase-admin";
 import { getRequestPrincipal, getWriteAccess } from "@/lib/request-auth";
+import { trackKeepEvent } from "@/lib/trail-pulse";
 
 export const dynamic = "force-dynamic";
 
@@ -92,6 +93,11 @@ export async function POST(request: NextRequest) {
         requestId,
         409,
       );
+    trackKeepEvent({
+      event: "password.created",
+      userId: access.ownerId,
+      properties: { passwordId: result.id },
+    });
     return successResponse(result, requestId, 201);
   } catch {
     return errorResponse(

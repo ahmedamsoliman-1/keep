@@ -8,6 +8,7 @@ import {
   getClipboardConfiguration,
 } from "@/lib/firebase-admin";
 import { getRequestPrincipal, getWriteAccess } from "@/lib/request-auth";
+import { trackKeepEvent } from "@/lib/trail-pulse";
 
 export const dynamic = "force-dynamic";
 
@@ -86,6 +87,11 @@ export async function DELETE(
     ).remove(access.ownerId, itemId);
     if (!removed) return notFoundResponse(requestId);
     await emitClipboardEvent(access.ownerId, { type: "deleted", itemId });
+    trackKeepEvent({
+      event: "clipboard.item.deleted",
+      userId: access.ownerId,
+      properties: { itemId },
+    });
     return successResponse({ deleted: true }, requestId);
   } catch {
     return errorResponse(

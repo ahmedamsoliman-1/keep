@@ -11,6 +11,7 @@ import { getAdminFirestore } from "@/lib/firebase-admin";
 import { getRequestPrincipal } from "@/lib/request-auth";
 import { hasTrustedOrigin } from "@/lib/request-security";
 import { getSessionUser } from "@/lib/session";
+import { trackKeepEvent } from "@/lib/trail-pulse";
 
 export const dynamic = "force-dynamic";
 
@@ -80,6 +81,11 @@ export async function POST(request: NextRequest) {
         409,
       );
     }
+    trackKeepEvent({
+      event: "project.created",
+      userId: user.id,
+      properties: { projectId: project.id },
+    });
     return successResponse(project, requestId, 201);
   } catch {
     return errorResponse(
