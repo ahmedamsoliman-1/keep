@@ -7,6 +7,10 @@ settings:
 importers:
 
   .:
+    dependencies:
+      '@aamsdn/trail-pulse':
+        specifier: ^0.1.0
+        version: 0.1.0
     devDependencies:
       '@eslint/js':
         specifier: ^9.31.0
@@ -109,6 +113,9 @@ importers:
 
   apps/website:
     dependencies:
+      '@aamsdn/trail-pulse':
+        specifier: ^0.1.0
+        version: 0.1.0
       '@hookform/resolvers':
         specifier: ^5.1.1
         version: 5.4.0(react-hook-form@7.81.0(react@19.2.7))
@@ -281,6 +288,10 @@ importers:
   packages/test-utils: {}
 
 packages:
+
+  '@aamsdn/trail-pulse@0.1.0':
+    resolution: {integrity: sha512-XUKx7IHpoTN/FZ7Nh3KvdA97uN66PJOP91b76/jdEmk/hXbz0doArroVur2bzrqOpF3gdOL1Q6GsWuTnQZFUrA==}
+    engines: {node: '>=18.17'}
 
   '@alloc/quick-lru@5.2.0':
     resolution: {integrity: sha512-UrcABB+4bUrFABwbluTIBErXwvbsU/V7TZWfmbgJfbkwiBuziS9gxdODUyuiecfdGQ85jglMW6juS3+z5TsKLw==}
@@ -6055,6 +6066,8 @@ packages:
     resolution: {integrity: sha512-ytENFjIJFl2UwYglde2jchW2Hwm4GJFLDiSXWdTrJQBIN9Fcyp7n4DhxJEiWNAJMV1/BqWfW/kkg71UDcHJyTQ==}
 
 snapshots:
+
+  '@aamsdn/trail-pulse@0.1.0': {}
 
   '@alloc/quick-lru@5.2.0': {}
 

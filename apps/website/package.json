@@ -10,6 +10,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@aamsdn/trail-pulse": "^0.1.0",
     "@keephq/api-client": "workspace:*",
     "@keephq/api-contract": "workspace:*",
     "@keephq/config": "workspace:*",

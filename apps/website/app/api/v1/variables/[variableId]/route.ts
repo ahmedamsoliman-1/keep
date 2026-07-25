@@ -13,6 +13,7 @@ import {
 import { getAdminFirestore } from "@/lib/firebase-admin";
 import { hasTrustedOrigin } from "@/lib/request-security";
 import { getSessionUser } from "@/lib/session";
+import { trackKeepEvent } from "@/lib/trail-pulse";
 
 async function contextFor(request: NextRequest) {
   if (!hasTrustedOrigin(request)) return null;
@@ -67,6 +68,11 @@ export async function PATCH(
       requestId,
       409,
     );
+  trackKeepEvent({
+    event: "variable.updated",
+    userId: user.id,
+    properties: { variableId },
+  });
   return successResponse(result, requestId);
 }
 
@@ -109,5 +115,10 @@ export async function DELETE(
       requestId,
       409,
     );
+  trackKeepEvent({
+    event: "variable.deleted",
+    userId: user.id,
+    properties: { variableId },
+  });
   return successResponse(result, requestId);
 }

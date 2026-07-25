@@ -9,6 +9,7 @@ import {
 } from "@/lib/api-response";
 import { getAdminFirestore } from "@/lib/firebase-admin";
 import { getWriteAccess } from "@/lib/request-auth";
+import { trackKeepEvent } from "@/lib/trail-pulse";
 
 export async function POST(
   request: NextRequest,
@@ -83,6 +84,15 @@ export async function POST(
       );
     }
 
+    trackKeepEvent({
+      id: `environment.import:${parsed.data.operationId}`,
+      event: "environment.variables.imported",
+      userId: access.ownerId,
+      properties: {
+        environmentId,
+        variableCount: parsed.data.variables.length,
+      },
+    });
     return successResponse(result, requestId);
   } catch {
     return errorResponse(

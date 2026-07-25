@@ -4258,21 +4258,33 @@ the server only stores ciphertext. The detailed spec and phasing live in
 
 ## Recommended sequencing (from here)
 
-1. **Finish Windows Clipboard distribution** — Android/Samsung has shipped as a
+1. **TrailPulse product telemetry (in progress)** — instrument successful
+   server-side product mutations with `@aamsdn/trail-pulse`. Keep delivery
+   best-effort and post-response; never send secret values, ciphertext,
+   clipboard content/previews/hashes, credentials, tokens, wrapped keys,
+   passkey material, email addresses, or display names. Use stable Keep user
+   IDs and resource IDs, plus bounded operational metadata such as counts,
+   source client, sensitivity classification, and persistence mode. Initial
+   coverage includes project, environment, variable, and password mutations,
+   environment import/bulk mutation, and clipboard create/delete. Next extend
+   the same event catalog across vault/security settings, device authorization
+   and revocation, clipboard consume/pin actions, and native clients; then add
+   contract tests and a TrailPulse dashboard/retention review.
+2. **Finish Windows Clipboard distribution** — Android/Samsung has shipped as a
    direct-download public beta. Windows still needs Credential Manager, signed
    installers, and clean-device testing before its independent release gate.
-2. **Android/Samsung beta enhancements** — Sharesheet, notifications,
+3. **Android/Samsung beta enhancements** — Sharesheet, notifications,
    biometrics, DeX/tablet validation, optional Quick Settings, and supported
    Samsung clipboard integration research. Silent background capture remains
    explicitly out of scope.
-3. **Phase 14b device management** — now that web, VS Code, and macOS all emit, a
+4. **Phase 14b device management** — now that web, VS Code, and macOS all emit, a
    device dashboard + revoke is both useful and a security necessity.
-4. **Return to Keep Secrets** — Stage E (revision history) → F (activity) →
+5. **Return to Keep Secrets** — Stage E (revision history) → F (activity) →
    Phase 9 (comparison/history UI) → Phase 10 (hardening). The platform still
    owes these before it is "done".
-5. **Signing + notarization** — when distributing beyond your own devices.
-6. **Phase 18 — client-side clipboard encryption** — after a threat model.
-7. **Phase 19 — Wear OS / Galaxy Watch** — begin only after Android Sharesheet,
+6. **Signing + notarization** — when distributing beyond your own devices.
+7. **Phase 18 — client-side clipboard encryption** — after a threat model.
+8. **Phase 19 — Wear OS / Galaxy Watch** — begin only after Android Sharesheet,
    notifications, and device revocation provide a stable phone-side foundation;
    follow the staged plan in `docs/wear-os.md`.
 

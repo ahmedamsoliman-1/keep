@@ -10,6 +10,7 @@ import {
 import { getAdminFirestore } from "@/lib/firebase-admin";
 import { hasTrustedOrigin } from "@/lib/request-security";
 import { getSessionUser } from "@/lib/session";
+import { trackKeepEvent } from "@/lib/trail-pulse";
 
 export async function PATCH(
   request: NextRequest,
@@ -38,13 +39,18 @@ export async function PATCH(
     const project = await new FirestoreProjectRepository(
       getAdminFirestore(),
     ).update(user.id, projectId, parsed.data);
-    return project
-      ? successResponse(project, requestId)
-      : errorResponse(
-          { code: "FORBIDDEN", message: "Project not found." },
-          requestId,
-          404,
-        );
+    if (!project)
+      return errorResponse(
+        { code: "FORBIDDEN", message: "Project not found." },
+        requestId,
+        404,
+      );
+    trackKeepEvent({
+      event: "project.updated",
+      userId: user.id,
+      properties: { projectId },
+    });
+    return successResponse(project, requestId);
   } catch {
     return errorResponse(
       { code: "FIRESTORE_UNAVAILABLE", message: "Project update failed." },
@@ -77,13 +83,18 @@ export async function DELETE(
     const deleted = await new FirestoreProjectRepository(
       getAdminFirestore(),
     ).delete(user.id, projectId);
-    return deleted
-      ? successResponse({ deleted: true as const }, requestId)
-      : errorResponse(
-          { code: "FORBIDDEN", message: "Project not found." },
-          requestId,
-          404,
-        );
+    if (!deleted)
+      return errorResponse(
+        { code: "FORBIDDEN", message: "Project not found." },
+        requestId,
+        404,
+      );
+    trackKeepEvent({
+      event: "project.deleted",
+      userId: user.id,
+      properties: { projectId },
+    });
+    return successResponse({ deleted: true as const }, requestId);
   } catch {
     return errorResponse(
       { code: "FIRESTORE_UNAVAILABLE", message: "Project deletion failed." },

@@ -13,6 +13,7 @@ import {
 import { isPasswordsEnabled } from "@/lib/features";
 import { getAdminFirestore } from "@/lib/firebase-admin";
 import { getWriteAccess } from "@/lib/request-auth";
+import { trackKeepEvent } from "@/lib/trail-pulse";
 
 export const dynamic = "force-dynamic";
 
@@ -86,6 +87,11 @@ export async function PATCH(
         parsed.data.expectedVersion,
         result.conflictVersion,
       );
+    trackKeepEvent({
+      event: "password.updated",
+      userId: access.ownerId,
+      properties: { passwordId },
+    });
     return successResponse(result, requestId);
   } catch {
     return errorResponse(
@@ -137,6 +143,11 @@ export async function DELETE(
         parsed.data.expectedVersion,
         result.conflictVersion,
       );
+    trackKeepEvent({
+      event: "password.deleted",
+      userId: access.ownerId,
+      properties: { passwordId },
+    });
     return successResponse(result, requestId);
   } catch {
     return errorResponse(
