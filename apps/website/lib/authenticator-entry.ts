@@ -157,7 +157,9 @@ export function parseOtpAuthUri(input: string): AuthenticatorEntry {
       : (labelParts[0] ?? "");
   const issuer = (url.searchParams.get("issuer") ?? labelIssuer).trim();
   const accountName = labelAccount.trim();
-  const algorithmParam = (url.searchParams.get("algorithm") ?? "SHA1").toUpperCase();
+  const algorithmParam = (
+    url.searchParams.get("algorithm") ?? "SHA1"
+  ).toUpperCase();
   const algorithm: AuthenticatorAlgorithm =
     algorithmParam === "SHA256" || algorithmParam === "SHA512"
       ? algorithmParam

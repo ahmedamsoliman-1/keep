@@ -4,10 +4,13 @@ import type { CryptoProvider } from "./crypto-provider";
 import {
   decryptAuthenticatorItem,
   decryptPasswordItem,
+  decryptPromptItem,
   encryptAuthenticatorItem,
   encryptPasswordItem,
+  encryptPromptItem,
   type AuthenticatorAdditionalData,
   type PasswordAdditionalData,
+  type PromptAdditionalData,
 } from "./payload";
 
 const provider = globalThis.crypto as CryptoProvider;
@@ -21,6 +24,12 @@ const aad: PasswordAdditionalData = {
 const authenticatorAad: AuthenticatorAdditionalData = {
   vaultId: "6f00f883-e40e-4415-b9fd-97ead17905f3",
   itemId: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+  encryptionVersion: 1,
+};
+
+const promptAad: PromptAdditionalData = {
+  vaultId: "6f00f883-e40e-4415-b9fd-97ead17905f3",
+  itemId: "cccccccc-dddd-4eee-8fff-000000000000",
   encryptionVersion: 1,
 };
 
@@ -105,6 +114,55 @@ describe("authenticator item encryption", () => {
         ...authenticatorAad,
         itemId: "ffffffff-bbbb-4ccc-8ddd-eeeeeeeeeeee",
       }),
+    ).rejects.toThrow();
+  });
+});
+
+describe("prompt item encryption", () => {
+  it("round-trips an encrypted prompt blob", async () => {
+    const plaintext = JSON.stringify({
+      title: "Code review",
+      body: "Review the following diff for correctness…",
+      tags: ["review", "ai"],
+    });
+    const payload = await encryptPromptItem(
+      provider,
+      vaultKey,
+      plaintext,
+      promptAad,
+    );
+    expect(payload.ciphertext).not.toContain("Review");
+    expect(payload.version).toBe(1);
+
+    await expect(
+      decryptPromptItem(provider, vaultKey, payload, promptAad),
+    ).resolves.toBe(plaintext);
+  });
+
+  it("fails when the bound prompt item identity changes", async () => {
+    const payload = await encryptPromptItem(
+      provider,
+      vaultKey,
+      "secret",
+      promptAad,
+    );
+    await expect(
+      decryptPromptItem(provider, vaultKey, payload, {
+        ...promptAad,
+        itemId: "dddddddd-eeee-4fff-8aaa-111111111111",
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("does not decrypt a prompt payload with another item kind's AAD", async () => {
+    const payload = await encryptPromptItem(
+      provider,
+      vaultKey,
+      "secret",
+      promptAad,
+    );
+    await expect(
+      decryptPasswordItem(provider, vaultKey, payload, aad),
     ).rejects.toThrow();
   });
 });

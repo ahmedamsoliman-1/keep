@@ -4167,6 +4167,28 @@ The detailed spec and phasing live in [`docs/authenticator.md`](authenticator.md
   device-auth stack, then other clients only where the UX is both useful and
   secure.
 
+## New product area — Keep Prompts
+
+A fifth product area alongside Secrets, Passwords, Authenticator, and Clipboard:
+a personal library of reusable prompts. Prompts are not executed by Keep — the
+product exists so reusable prompt text has one encrypted, searchable, copyable
+home. It reuses the zero-knowledge vault, device-authorization flow, API
+contracts, and repository patterns established by Passwords and Authenticator.
+
+The detailed spec lives in [`docs/prompts.md`](prompts.md).
+
+- **[x] PR0 — Encrypted prompt library.** Feature-flagged web section
+  (`NEXT_PUBLIC_KEEP_PROMPTS_ENABLED`) with `/app/prompts`, prompt-item
+  contracts, client-side crypto under a fresh `keep:prompt:v1` AAD label,
+  domain entity, Redis repository, API client, `/api/v1/prompts` routes with
+  `prompts:read`/`prompts:write` device scopes, and a workspace for
+  add/edit/tag/search/copy/delete with per-item optimistic concurrency.
+- **PR1 — Portability.** JSON export/import for backup and sharing between
+  vaults.
+- **PR2 — Maturity.** Ordering, favorites, folders above tags.
+- **PR3 — Reach.** Native-client support on the shared vault + device-auth
+  stack.
+
 ## Deferred Keep Clipboard phases (after the return, or as later divergences)
 
 - **[x] Phase 14a — Real-time web sync** (part of Part II §25 Phase 3): durable

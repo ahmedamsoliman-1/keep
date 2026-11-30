@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   Settings,
   ShieldCheck,
+  Sparkles,
   UserRound,
 } from "lucide-react";
 import Link from "next/link";
@@ -21,6 +22,7 @@ import {
   isAuthenticatorEnabled,
   isClipboardEnabled,
   isPasswordsEnabled,
+  isPromptsEnabled,
 } from "@/lib/features";
 
 const navigation = [
@@ -37,6 +39,9 @@ const navigation = [
           icon: ShieldCheck,
         },
       ]
+    : []),
+  ...(isPromptsEnabled()
+    ? [{ href: "/app/prompts", label: "Prompts", icon: Sparkles }]
     : []),
   ...(isClipboardEnabled()
     ? [{ href: "/app/clipboard", label: "Clipboard", icon: ClipboardList }]

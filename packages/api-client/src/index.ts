@@ -30,6 +30,10 @@ import type {
   ProjectDto,
   SessionResponse,
   SessionUser,
+  PromptItemDto,
+  PromptList,
+  CreatePromptItemRequest,
+  UpdatePromptItemRequest,
   UpdateAuthenticatorItemRequest,
   UpdateProfileRequest,
   UpdateProjectRequest,
@@ -260,6 +264,25 @@ export class KeepClient {
       ),
     delete: (itemId: string, expectedVersion: number) =>
       this.request<{ deleted: true }>(`/api/v1/authenticator/${itemId}`, {
+        method: "DELETE",
+        body: JSON.stringify({ expectedVersion }),
+      }),
+  };
+
+  public readonly prompts = {
+    list: () => this.request<PromptList>("/api/v1/prompts"),
+    create: (input: CreatePromptItemRequest) =>
+      this.request<{ item: PromptItemDto }>("/api/v1/prompts", {
+        method: "POST",
+        body: JSON.stringify(input),
+      }),
+    update: (promptId: string, input: UpdatePromptItemRequest) =>
+      this.request<{ item: PromptItemDto; version: number }>(
+        `/api/v1/prompts/${promptId}`,
+        { method: "PATCH", body: JSON.stringify(input) },
+      ),
+    delete: (promptId: string, expectedVersion: number) =>
+      this.request<{ deleted: true }>(`/api/v1/prompts/${promptId}`, {
         method: "DELETE",
         body: JSON.stringify({ expectedVersion }),
       }),

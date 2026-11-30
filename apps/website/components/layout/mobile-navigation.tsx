@@ -8,6 +8,7 @@ import {
   Menu,
   Settings,
   ShieldCheck,
+  Sparkles,
   UserRound,
   X,
 } from "lucide-react";
@@ -23,6 +24,7 @@ import {
   isAuthenticatorEnabled,
   isClipboardEnabled,
   isPasswordsEnabled,
+  isPromptsEnabled,
 } from "@/lib/features";
 
 const links = [
@@ -39,6 +41,9 @@ const links = [
           icon: ShieldCheck,
         },
       ]
+    : []),
+  ...(isPromptsEnabled()
+    ? [{ href: "/app/prompts", label: "Prompts", icon: Sparkles }]
     : []),
   ...(isClipboardEnabled()
     ? [{ href: "/app/clipboard", label: "Clipboard", icon: ClipboardList }]

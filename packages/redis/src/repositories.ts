@@ -4,6 +4,7 @@ import type {
   CreateEnvironmentRequest,
   CreatePasswordItemRequest,
   CreateProjectRequest,
+  CreatePromptItemRequest,
   CreateVariableRequest,
   CreateVaultRequest,
   AuthenticatorItemDto,
@@ -12,9 +13,11 @@ import type {
   ImportPasswordsRequest,
   PasswordItemDto,
   ProjectDto,
+  PromptItemDto,
   UpdateAuthenticatorItemRequest,
   UpdateEnvironmentRequest,
   UpdatePasswordItemRequest,
+  UpdatePromptItemRequest,
   UpdateProjectRequest,
   UpdateVariableRequest,
   VariableDto,
@@ -46,6 +49,7 @@ interface VaultState {
   // readers must treat a missing value as an empty collection (see passwordMap).
   passwords?: Record<string, PasswordItemDto>;
   authenticators?: Record<string, AuthenticatorItemDto>;
+  prompts?: Record<string, PromptItemDto>;
 }
 
 export interface WorkspaceOverviewEnvironment extends EnvironmentDto {
@@ -127,6 +131,10 @@ function authenticatorMap(state: VaultState) {
   if (!state.authenticators) state.authenticators = {};
   return state.authenticators;
 }
+function promptMap(state: VaultState) {
+  if (!state.prompts) state.prompts = {};
+  return state.prompts;
+}
 function passwordList(state: VaultState) {
   return Object.values(state.passwords ?? {}).sort((a, b) =>
     b.updatedAt.localeCompare(a.updatedAt),
@@ -134,6 +142,11 @@ function passwordList(state: VaultState) {
 }
 function authenticatorList(state: VaultState) {
   return Object.values(state.authenticators ?? {}).sort((a, b) =>
+    b.updatedAt.localeCompare(a.updatedAt),
+  );
+}
+function promptList(state: VaultState) {
+  return Object.values(state.prompts ?? {}).sort((a, b) =>
     b.updatedAt.localeCompare(a.updatedAt),
   );
 }
@@ -801,6 +814,71 @@ export class RedisAuthenticatorRepository {
       if (current.version !== expectedVersion)
         return { conflictVersion: current.version };
       delete authenticators[id];
+      return { deleted: true as const };
+    });
+  }
+}
+
+export class RedisPromptRepository {
+  public constructor(private readonly redis: KeepRedis) {}
+
+  public async list(ownerId: string) {
+    const result = await stateFor(this.redis, ownerId);
+    return result ? promptList(result.state) : [];
+  }
+
+  public async create(ownerId: string, input: CreatePromptItemRequest) {
+    return mutate(this.redis, ownerId, (state) => {
+      const prompts = promptMap(state);
+      if (prompts[input.id]) return { duplicate: true as const };
+      const timestamp = now();
+      const item: PromptItemDto = {
+        id: input.id,
+        vaultId: state.vault.vaultId,
+        version: 0,
+        encryptedData: input.encryptedData,
+        encryptionIv: input.encryptionIv,
+        encryptionVersion: input.encryptionVersion,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      };
+      prompts[input.id] = item;
+      return { item };
+    });
+  }
+
+  public async update(
+    ownerId: string,
+    id: string,
+    input: UpdatePromptItemRequest,
+  ) {
+    return mutate(this.redis, ownerId, (state) => {
+      const prompts = promptMap(state);
+      const current = prompts[id];
+      if (!current) return null;
+      if (current.version !== input.expectedVersion)
+        return { conflictVersion: current.version };
+      const updated: PromptItemDto = {
+        ...current,
+        encryptedData: input.encryptedData,
+        encryptionIv: input.encryptionIv,
+        encryptionVersion: input.encryptionVersion,
+        version: current.version + 1,
+        updatedAt: now(),
+      };
+      prompts[id] = updated;
+      return { item: updated, version: updated.version };
+    });
+  }
+
+  public async delete(ownerId: string, id: string, expectedVersion: number) {
+    return mutate(this.redis, ownerId, (state) => {
+      const prompts = promptMap(state);
+      const current = prompts[id];
+      if (!current) return null;
+      if (current.version !== expectedVersion)
+        return { conflictVersion: current.version };
+      delete prompts[id];
       return { deleted: true as const };
     });
   }

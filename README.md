@@ -1,10 +1,10 @@
 # Keep
 
 Keep is a secure, API-first platform for managing encrypted environment secrets,
-personal passwords, authenticator codes, and synchronized clipboard text across
-the devices and tools where developers work.
+personal passwords, authenticator codes, reusable prompts, and synchronized
+clipboard text across the devices and tools where developers work.
 
-The platform has four connected products:
+The platform has five connected products:
 
 - **Keep Secrets** organizes projects and environments, encrypts values on the
   client, and safely moves `.env` data between the web app and VS Code.
@@ -16,6 +16,10 @@ The platform has four connected products:
   accounts and generating one-time codes inside Keep, reusing the existing vault
   and device ecosystem instead of separate authenticator apps. The web section
   is feature-flagged first; see [docs/authenticator.md](docs/authenticator.md).
+- **Keep Prompts** is a personal library of reusable prompts, encrypted whole
+  on the client with the same vault key. Save, edit, tag, search, and copy
+  prompts from a feature-flagged web section. See
+  [docs/prompts.md](docs/prompts.md).
 - **Keep Clipboard** synchronizes short-lived text between the web, VS Code,
   macOS, Windows, and Android/Samsung clients while filtering likely secrets
   where the platform permits automatic clipboard observation.

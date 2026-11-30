@@ -129,10 +129,10 @@ export function AuthenticatorWorkspace() {
     }
     let cancelled = false;
     void Promise.all(
-      rows.map(async (row) => [
-        row.dto.id,
-        await generateTotpCode(row.entry, now),
-      ] as const),
+      rows.map(
+        async (row) =>
+          [row.dto.id, await generateTotpCode(row.entry, now)] as const,
+      ),
     ).then((snapshots) => {
       if (cancelled) return;
       setCodes(Object.fromEntries(snapshots));
@@ -219,9 +219,14 @@ export function AuthenticatorWorkspace() {
       };
       if (editingId) {
         const current = rows.find((row) => row.dto.id === editingId);
-        if (!current) throw new Error("Authenticator account no longer exists.");
-        const { encryptedData, encryptionIv } =
-          await encryptAuthenticatorEntry(vaultKey, vaultId, editingId, entry);
+        if (!current)
+          throw new Error("Authenticator account no longer exists.");
+        const { encryptedData, encryptionIv } = await encryptAuthenticatorEntry(
+          vaultKey,
+          vaultId,
+          editingId,
+          entry,
+        );
         const result = await client.authenticator.update(editingId, {
           encryptedData,
           encryptionIv,
@@ -238,8 +243,12 @@ export function AuthenticatorWorkspace() {
         toast.success("Authenticator account updated");
       } else {
         const id = crypto.randomUUID();
-        const { encryptedData, encryptionIv } =
-          await encryptAuthenticatorEntry(vaultKey, vaultId, id, entry);
+        const { encryptedData, encryptionIv } = await encryptAuthenticatorEntry(
+          vaultKey,
+          vaultId,
+          id,
+          entry,
+        );
         const result = await client.authenticator.create({
           id,
           encryptedData,
@@ -295,8 +304,8 @@ export function AuthenticatorWorkspace() {
         </span>
         <h2 className="text-lg font-semibold">Your vault is locked</h2>
         <p className="max-w-sm text-sm text-[var(--muted)]">
-          Authenticator accounts are end-to-end encrypted. Unlock the vault
-          from the header to generate codes and manage imports.
+          Authenticator accounts are end-to-end encrypted. Unlock the vault from
+          the header to generate codes and manage imports.
         </p>
       </div>
     );
@@ -376,11 +385,17 @@ export function AuthenticatorWorkspace() {
             const progress = snapshot
               ? Math.max(
                   0,
-                  Math.min(100, (snapshot.remainingSeconds / row.entry.period) * 100),
+                  Math.min(
+                    100,
+                    (snapshot.remainingSeconds / row.entry.period) * 100,
+                  ),
                 )
               : 0;
             return (
-              <li className="rounded-2xl border bg-[var(--surface)] p-5" key={row.dto.id}>
+              <li
+                className="rounded-2xl border bg-[var(--surface)] p-5"
+                key={row.dto.id}
+              >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate font-semibold">
@@ -396,7 +411,9 @@ export function AuthenticatorWorkspace() {
                   <div className="flex shrink-0 items-center gap-1">
                     <IconButton
                       label="Copy code"
-                      onClick={() => void copyValue(snapshot?.code ?? "", "code")}
+                      onClick={() =>
+                        void copyValue(snapshot?.code ?? "", "code")
+                      }
                     >
                       <Copy className="size-4" />
                     </IconButton>
@@ -446,7 +463,9 @@ export function AuthenticatorWorkspace() {
         onOpenChange={setFormOpen}
         open={formOpen}
         size="xl"
-        title={editingId ? "Edit authenticator account" : "Add authenticator account"}
+        title={
+          editingId ? "Edit authenticator account" : "Add authenticator account"
+        }
       >
         <form className="space-y-5" onSubmit={(event) => void submit(event)}>
           <label className="block space-y-1.5">
@@ -498,7 +517,8 @@ export function AuthenticatorWorkspace() {
                 onChange={(event) =>
                   setForm((f) => ({
                     ...f,
-                    algorithm: event.target.value as AuthenticatorEntry["algorithm"],
+                    algorithm: event.target
+                      .value as AuthenticatorEntry["algorithm"],
                   }))
                 }
                 value={form.algorithm}

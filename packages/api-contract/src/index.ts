@@ -39,6 +39,10 @@ export const apiErrorCodeSchema = z.enum([
   "AUTHENTICATOR_ITEM_NOT_FOUND",
   "AUTHENTICATOR_VERSION_CONFLICT",
   "DUPLICATE_AUTHENTICATOR",
+  "PROMPTS_DISABLED",
+  "PROMPT_ITEM_NOT_FOUND",
+  "PROMPT_VERSION_CONFLICT",
+  "DUPLICATE_PROMPT",
   "INTERNAL_ERROR",
 ]);
 
@@ -79,6 +83,8 @@ export const deviceScopeSchema = z.enum([
   "passwords:write",
   "authenticator:read",
   "authenticator:write",
+  "prompts:read",
+  "prompts:write",
 ]);
 export const createDeviceAuthorizationRequestSchema = z.object({
   deviceName: z.string().trim().min(1).max(80),
@@ -502,6 +508,41 @@ export const authenticatorListSchema = z.object({
   items: z.array(authenticatorItemDtoSchema),
 });
 
+/**
+ * A prompt entry is encrypted client-side as one opaque blob (title, body and
+ * tags all live inside the ciphertext). The server stores and returns only
+ * ciphertext + identity + per-item version, and learns nothing about the
+ * prompt. Search and sort happen in the browser after the vault is unlocked.
+ */
+export const promptItemDtoSchema = z.object({
+  id: z.string().uuid(),
+  vaultId: z.string().min(1),
+  version: z.number().int().nonnegative(),
+  encryptedData: z.string().min(1).max(1_000_000),
+  encryptionIv: z.string().min(1).max(256),
+  encryptionVersion: z.number().int().positive(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+
+export const createPromptItemRequestSchema = z.object({
+  id: z.string().uuid(),
+  encryptedData: z.string().min(1).max(1_000_000),
+  encryptionIv: z.string().min(1).max(256),
+  encryptionVersion: z.literal(1),
+});
+
+export const updatePromptItemRequestSchema = z.object({
+  encryptedData: z.string().min(1).max(1_000_000),
+  encryptionIv: z.string().min(1).max(256),
+  encryptionVersion: z.literal(1),
+  expectedVersion: z.number().int().nonnegative(),
+});
+
+export const promptListSchema = z.object({
+  items: z.array(promptItemDtoSchema),
+});
+
 export function createSuccessResponse<T>(data: T, requestId: string) {
   return { data, meta: { requestId } };
 }
@@ -601,3 +642,11 @@ export type UpdateAuthenticatorItemRequest = z.infer<
   typeof updateAuthenticatorItemRequestSchema
 >;
 export type AuthenticatorList = z.infer<typeof authenticatorListSchema>;
+export type PromptItemDto = z.infer<typeof promptItemDtoSchema>;
+export type CreatePromptItemRequest = z.infer<
+  typeof createPromptItemRequestSchema
+>;
+export type UpdatePromptItemRequest = z.infer<
+  typeof updatePromptItemRequestSchema
+>;
+export type PromptList = z.infer<typeof promptListSchema>;

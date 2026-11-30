@@ -13,3 +13,7 @@ export function isPasswordsEnabled() {
 export function isAuthenticatorEnabled() {
   return process.env.NEXT_PUBLIC_KEEP_AUTHENTICATOR_ENABLED === "true";
 }
+
+export function isPromptsEnabled() {
+  return process.env.NEXT_PUBLIC_KEEP_PROMPTS_ENABLED === "true";
+}
