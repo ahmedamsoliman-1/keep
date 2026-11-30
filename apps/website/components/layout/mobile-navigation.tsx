@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   Menu,
   Settings,
+  ShieldCheck,
   UserRound,
   X,
 } from "lucide-react";
@@ -18,13 +19,26 @@ import { useEffect, useState } from "react";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { KeepLogo } from "@/components/brand/keep-logo";
 import { VaultQuickControl } from "@/components/vault/vault-quick-control";
-import { isClipboardEnabled, isPasswordsEnabled } from "@/lib/features";
+import {
+  isAuthenticatorEnabled,
+  isClipboardEnabled,
+  isPasswordsEnabled,
+} from "@/lib/features";
 
 const links = [
   { href: "/app/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/app/projects", label: "Projects", icon: FolderKanban },
   ...(isPasswordsEnabled()
     ? [{ href: "/app/passwords", label: "Passwords", icon: KeyRound }]
+    : []),
+  ...(isAuthenticatorEnabled()
+    ? [
+        {
+          href: "/app/authenticator",
+          label: "Authenticator",
+          icon: ShieldCheck,
+        },
+      ]
     : []),
   ...(isClipboardEnabled()
     ? [{ href: "/app/clipboard", label: "Clipboard", icon: ClipboardList }]

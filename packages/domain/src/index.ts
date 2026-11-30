@@ -84,3 +84,15 @@ export interface PasswordRepository {
   list(ownerId: EntityId, vaultId: EntityId): Promise<PasswordItem[]>;
   save(item: PasswordItem): Promise<void>;
 }
+
+export interface AuthenticatorItem extends AuditedEntity {
+  version: number;
+  encryptedData: string;
+  encryptionIv: string;
+  encryptionVersion: number;
+}
+
+export interface AuthenticatorRepository {
+  list(ownerId: EntityId, vaultId: EntityId): Promise<AuthenticatorItem[]>;
+  save(item: AuthenticatorItem): Promise<void>;
+}

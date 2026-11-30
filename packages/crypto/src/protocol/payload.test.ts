@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import type { CryptoProvider } from "./crypto-provider";
 import {
+  decryptAuthenticatorItem,
   decryptPasswordItem,
+  encryptAuthenticatorItem,
   encryptPasswordItem,
+  type AuthenticatorAdditionalData,
   type PasswordAdditionalData,
 } from "./payload";
 
@@ -12,6 +15,12 @@ const vaultKey = new Uint8Array(32).fill(7);
 const aad: PasswordAdditionalData = {
   vaultId: "6f00f883-e40e-4415-b9fd-97ead17905f3",
   itemId: "11111111-2222-4333-8444-555555555555",
+  encryptionVersion: 1,
+};
+
+const authenticatorAad: AuthenticatorAdditionalData = {
+  vaultId: "6f00f883-e40e-4415-b9fd-97ead17905f3",
+  itemId: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
   encryptionVersion: 1,
 };
 
@@ -58,5 +67,44 @@ describe("password item encryption", () => {
     const b = await encryptPasswordItem(provider, vaultKey, "same", aad);
     expect(a.iv).not.toBe(b.iv);
     expect(a.ciphertext).not.toBe(b.ciphertext);
+  });
+});
+
+describe("authenticator item encryption", () => {
+  it("round-trips an encrypted authenticator account blob", async () => {
+    const plaintext = JSON.stringify({
+      issuer: "GitHub",
+      accountName: "octocat@example.com",
+      secret: "JBSWY3DPEHPK3PXP",
+      digits: 6,
+      period: 30,
+      algorithm: "SHA1",
+    });
+    const payload = await encryptAuthenticatorItem(
+      provider,
+      vaultKey,
+      plaintext,
+      authenticatorAad,
+    );
+    expect(payload.ciphertext).not.toContain("GitHub");
+
+    await expect(
+      decryptAuthenticatorItem(provider, vaultKey, payload, authenticatorAad),
+    ).resolves.toBe(plaintext);
+  });
+
+  it("fails when the bound authenticator item identity changes", async () => {
+    const payload = await encryptAuthenticatorItem(
+      provider,
+      vaultKey,
+      "secret",
+      authenticatorAad,
+    );
+    await expect(
+      decryptAuthenticatorItem(provider, vaultKey, payload, {
+        ...authenticatorAad,
+        itemId: "ffffffff-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+      }),
+    ).rejects.toThrow();
   });
 });

@@ -21,6 +21,10 @@ const publicEnvironmentSchema = z.object({
     .enum(["true", "false"])
     .default("false")
     .transform((value) => value === "true"),
+  NEXT_PUBLIC_KEEP_AUTHENTICATOR_ENABLED: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
 });
 
 export type PublicEnvironment = z.infer<typeof publicEnvironmentSchema>;

@@ -1,15 +1,18 @@
 import type {
   BulkEnvironmentRequest,
+  CreateAuthenticatorItemRequest,
   CreateEnvironmentRequest,
   CreatePasswordItemRequest,
   CreateProjectRequest,
   CreateVariableRequest,
   CreateVaultRequest,
+  AuthenticatorItemDto,
   EnvironmentDto,
   ImportEnvironmentRequest,
   ImportPasswordsRequest,
   PasswordItemDto,
   ProjectDto,
+  UpdateAuthenticatorItemRequest,
   UpdateEnvironmentRequest,
   UpdatePasswordItemRequest,
   UpdateProjectRequest,
@@ -42,6 +45,7 @@ interface VaultState {
   // Added after initial vault format; vaults created earlier omit this key, so
   // readers must treat a missing value as an empty collection (see passwordMap).
   passwords?: Record<string, PasswordItemDto>;
+  authenticators?: Record<string, AuthenticatorItemDto>;
 }
 
 export interface WorkspaceOverviewEnvironment extends EnvironmentDto {
@@ -119,8 +123,17 @@ function passwordMap(state: VaultState) {
   if (!state.passwords) state.passwords = {};
   return state.passwords;
 }
+function authenticatorMap(state: VaultState) {
+  if (!state.authenticators) state.authenticators = {};
+  return state.authenticators;
+}
 function passwordList(state: VaultState) {
   return Object.values(state.passwords ?? {}).sort((a, b) =>
+    b.updatedAt.localeCompare(a.updatedAt),
+  );
+}
+function authenticatorList(state: VaultState) {
+  return Object.values(state.authenticators ?? {}).sort((a, b) =>
     b.updatedAt.localeCompare(a.updatedAt),
   );
 }
@@ -724,6 +737,71 @@ export class RedisPasswordRepository {
         result: { ...result, replayed: true },
       };
       return result;
+    });
+  }
+}
+
+export class RedisAuthenticatorRepository {
+  public constructor(private readonly redis: KeepRedis) {}
+
+  public async list(ownerId: string) {
+    const result = await stateFor(this.redis, ownerId);
+    return result ? authenticatorList(result.state) : [];
+  }
+
+  public async create(ownerId: string, input: CreateAuthenticatorItemRequest) {
+    return mutate(this.redis, ownerId, (state) => {
+      const authenticators = authenticatorMap(state);
+      if (authenticators[input.id]) return { duplicate: true as const };
+      const timestamp = now();
+      const item: AuthenticatorItemDto = {
+        id: input.id,
+        vaultId: state.vault.vaultId,
+        version: 0,
+        encryptedData: input.encryptedData,
+        encryptionIv: input.encryptionIv,
+        encryptionVersion: input.encryptionVersion,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      };
+      authenticators[input.id] = item;
+      return { item };
+    });
+  }
+
+  public async update(
+    ownerId: string,
+    id: string,
+    input: UpdateAuthenticatorItemRequest,
+  ) {
+    return mutate(this.redis, ownerId, (state) => {
+      const authenticators = authenticatorMap(state);
+      const current = authenticators[id];
+      if (!current) return null;
+      if (current.version !== input.expectedVersion)
+        return { conflictVersion: current.version };
+      const updated: AuthenticatorItemDto = {
+        ...current,
+        encryptedData: input.encryptedData,
+        encryptionIv: input.encryptionIv,
+        encryptionVersion: input.encryptionVersion,
+        version: current.version + 1,
+        updatedAt: now(),
+      };
+      authenticators[id] = updated;
+      return { item: updated, version: updated.version };
+    });
+  }
+
+  public async delete(ownerId: string, id: string, expectedVersion: number) {
+    return mutate(this.redis, ownerId, (state) => {
+      const authenticators = authenticatorMap(state);
+      const current = authenticators[id];
+      if (!current) return null;
+      if (current.version !== expectedVersion)
+        return { conflictVersion: current.version };
+      delete authenticators[id];
+      return { deleted: true as const };
     });
   }
 }
