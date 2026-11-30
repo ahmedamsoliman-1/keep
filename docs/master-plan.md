@@ -4018,6 +4018,12 @@ signing, and device-validation release gate. The sections below track what's
 shipped, what Keep Secrets still owes, the remaining clipboard/platform phases,
 cross-cutting work, and the candidate feature backlog._
 
+_Reconciled 2026-07-28: Keep now plans a fourth product area,
+**Authenticator**, as a first-class workspace rather than leaving TOTP only as
+an account-security setting. The existing MFA implementation remains the Keep
+account protection layer; the roadmap below tracks a separate encrypted vault
+for third-party issuer accounts and future desktop/mobile reach._
+
 _Reconciled again 2026-07-19: the VS Code extension now hosts all three product
 areas as Activity Bar views — Environments (existing), a scrollable **Clipboard**
 stream (Phase 13b), and a read-and-reveal **Passwords** view (Phase P2a). Both
@@ -4130,6 +4136,58 @@ the server only stores ciphertext. The detailed spec and phasing live in
     come.
 - **P3 — Sharing.** Secure sharing and browser-extension autofill (aligns with
   the team/shared backlog below).
+
+## New product area — Keep Authenticator
+
+A fourth product area alongside Secrets, Clipboard, and Passwords: a personal,
+end-to-end-encrypted authenticator intended to replace scattered standalone OTP
+applications over time. It must reuse the existing zero-knowledge vault, device
+authorization, API client, and native-client roadmap. This section is distinct
+from Keep account MFA: Settings continues to manage sign-in protection for Keep
+itself, while Authenticator stores external TOTP accounts and generates codes
+for third-party services.
+
+The detailed spec and phasing live in [`docs/authenticator.md`](authenticator.md).
+
+- **[x] A0a — Workspace foundation.** Authenticator is introduced as a
+  feature-flagged fourth web section (`NEXT_PUBLIC_KEEP_AUTHENTICATOR_ENABLED`)
+  with `/app/authenticator` as the planning home for the new product area. This
+  intentionally ships before the encrypted account vault so the roadmap, IA, and
+  product boundary are visible in-platform.
+- **A0b — Encrypted account vault.** Define `AuthenticatorAccount` contracts,
+  client-side crypto helpers, domain entity, Redis repository, API client/API
+  routes, and the first web flows for add/list/reveal/copy/delete of TOTP
+  accounts.
+- **A1 — Capture and migration.** QR scanning, manual setup-key entry,
+  issuer/account normalization, and migration-friendly import paths from
+  Microsoft Authenticator and similar tools where technically practical.
+- **A2 — Daily-use maturity.** Search, ordering, favorites, folder/tag maturity,
+  clock-drift handling, secure reveal timing, and optional recent-auth gates.
+- **A3 — Surface expansion.** Desktop and mobile support on the shared vault +
+  device-auth stack, then other clients only where the UX is both useful and
+  secure.
+
+## New product area — Keep Prompts
+
+A fifth product area alongside Secrets, Passwords, Authenticator, and Clipboard:
+a personal library of reusable prompts. Prompts are not executed by Keep — the
+product exists so reusable prompt text has one encrypted, searchable, copyable
+home. It reuses the zero-knowledge vault, device-authorization flow, API
+contracts, and repository patterns established by Passwords and Authenticator.
+
+The detailed spec lives in [`docs/prompts.md`](prompts.md).
+
+- **[x] PR0 — Encrypted prompt library.** Feature-flagged web section
+  (`NEXT_PUBLIC_KEEP_PROMPTS_ENABLED`) with `/app/prompts`, prompt-item
+  contracts, client-side crypto under a fresh `keep:prompt:v1` AAD label,
+  domain entity, Redis repository, API client, `/api/v1/prompts` routes with
+  `prompts:read`/`prompts:write` device scopes, and a workspace for
+  add/edit/tag/search/copy/delete with per-item optimistic concurrency.
+- **PR1 — Portability.** JSON export/import for backup and sharing between
+  vaults.
+- **PR2 — Maturity.** Ordering, favorites, folders above tags.
+- **PR3 — Reach.** Native-client support on the shared vault + device-auth
+  stack.
 
 ## Deferred Keep Clipboard phases (after the return, or as later divergences)
 

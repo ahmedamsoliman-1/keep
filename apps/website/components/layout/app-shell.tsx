@@ -6,6 +6,8 @@ import {
   KeyRound,
   LayoutDashboard,
   Settings,
+  ShieldCheck,
+  Sparkles,
   UserRound,
 } from "lucide-react";
 import Link from "next/link";
@@ -16,13 +18,30 @@ import { LogoutButton } from "@/components/auth/logout-button";
 import { MobileNavigation } from "@/components/layout/mobile-navigation";
 import { GlobalCommandPalette } from "@/components/layout/global-command-palette";
 import { VaultQuickControl } from "@/components/vault/vault-quick-control";
-import { isClipboardEnabled, isPasswordsEnabled } from "@/lib/features";
+import {
+  isAuthenticatorEnabled,
+  isClipboardEnabled,
+  isPasswordsEnabled,
+  isPromptsEnabled,
+} from "@/lib/features";
 
 const navigation = [
   { href: "/app/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/app/projects", label: "Projects", icon: FolderKanban },
   ...(isPasswordsEnabled()
     ? [{ href: "/app/passwords", label: "Passwords", icon: KeyRound }]
+    : []),
+  ...(isAuthenticatorEnabled()
+    ? [
+        {
+          href: "/app/authenticator",
+          label: "Authenticator",
+          icon: ShieldCheck,
+        },
+      ]
+    : []),
+  ...(isPromptsEnabled()
+    ? [{ href: "/app/prompts", label: "Prompts", icon: Sparkles }]
     : []),
   ...(isClipboardEnabled()
     ? [{ href: "/app/clipboard", label: "Clipboard", icon: ClipboardList }]

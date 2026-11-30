@@ -84,3 +84,32 @@ export interface PasswordRepository {
   list(ownerId: EntityId, vaultId: EntityId): Promise<PasswordItem[]>;
   save(item: PasswordItem): Promise<void>;
 }
+
+export interface AuthenticatorItem extends AuditedEntity {
+  version: number;
+  encryptedData: string;
+  encryptionIv: string;
+  encryptionVersion: number;
+}
+
+export interface AuthenticatorRepository {
+  list(ownerId: EntityId, vaultId: EntityId): Promise<AuthenticatorItem[]>;
+  save(item: AuthenticatorItem): Promise<void>;
+}
+
+/**
+ * A prompt entry. The whole entry (title, body, tags) is encrypted client-side
+ * into `encryptedData`; the server never sees any of those fields. `version`
+ * provides per-item optimistic concurrency across devices.
+ */
+export interface PromptItem extends AuditedEntity {
+  version: number;
+  encryptedData: string;
+  encryptionIv: string;
+  encryptionVersion: number;
+}
+
+export interface PromptRepository {
+  list(ownerId: EntityId, vaultId: EntityId): Promise<PromptItem[]>;
+  save(item: PromptItem): Promise<void>;
+}

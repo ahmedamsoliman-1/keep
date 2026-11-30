@@ -1,9 +1,9 @@
 # Keep Platform Wiki
 
 Keep is a secure developer platform for encrypted environment secrets, personal
-passwords, and cross-device clipboard synchronization. Every client shares the
-same identity, device-authorization flow, versioned API, contracts, and domain
-rules.
+passwords, authenticator codes, reusable prompts, and cross-device clipboard
+synchronization. Every client shares the same identity, device-authorization
+flow, versioned API, contracts, and domain rules.
 
 ## What Keep includes
 
@@ -13,6 +13,13 @@ rules.
   reuses the vault key (whole-entry client-side encryption). Web, feature-flagged
   — add/edit/copy/search shipped (P0a); browser-CSV import is next. See
   [passwords.md](passwords.md).
+- **Keep Authenticator:** the planned fourth product area for storing encrypted
+  TOTP accounts and generating OTP codes inside Keep rather than separate
+  authenticator apps. The web section is feature-flagged first. See
+  [authenticator.md](authenticator.md).
+- **Keep Prompts:** a personal library of reusable prompts, encrypted whole on
+  the client with the vault key. Save, edit, tag, search, and copy prompts from
+  a feature-flagged web section. See [prompts.md](prompts.md).
 - **Keep Clipboard:** short-lived text history and synchronization across the
   web, VS Code, macOS, Windows, and Android/Samsung.
 - **Native clients:** a shared Tauri application for desktop and Android, with
@@ -65,10 +72,11 @@ pnpm --filter keep-desktop app:dev
 1. Complete Windows credential storage, signing, and release validation.
 2. Improve Android/Samsung with Sharesheet, notifications, biometrics, and DeX.
 3. Add device presence, rename, revoke, and delivery acknowledgement.
-4. Return to Secrets revision history, activity, comparison UI, and hardening.
-5. Continue native receive, signing/notarization, updater, and clipboard
+4. Build the Authenticator account vault behind the new web section.
+5. Return to Secrets revision history, activity, comparison UI, and hardening.
+6. Continue native receive, signing/notarization, updater, and clipboard
    encryption work.
-6. Begin the staged Wear OS companion only after its Android and device-security
+7. Begin the staged Wear OS companion only after its Android and device-security
    foundations are stable.
 
 Never publish secret values, clipboard payloads, device tokens, keystores, or

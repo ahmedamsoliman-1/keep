@@ -166,3 +166,145 @@ export async function decryptPasswordItem(
   );
   return decoder.decode(plaintext);
 }
+
+export interface AuthenticatorAdditionalData {
+  vaultId: string;
+  itemId: string;
+  encryptionVersion: number;
+}
+
+function encodeAuthenticatorAdditionalData(data: AuthenticatorAdditionalData) {
+  return encoder.encode(
+    [
+      "keep",
+      "authenticator",
+      "v1",
+      data.vaultId,
+      data.itemId,
+      String(data.encryptionVersion),
+    ].join(":"),
+  );
+}
+
+export async function encryptAuthenticatorItem(
+  provider: CryptoProvider,
+  vaultKey: Uint8Array,
+  plaintext: string,
+  additionalData: AuthenticatorAdditionalData,
+): Promise<EncryptedPayloadV1> {
+  const key = await importVaultKey(provider, vaultKey);
+  const iv = provider.getRandomValues(new Uint8Array(12));
+  const ciphertext = await provider.subtle.encrypt(
+    {
+      name: "AES-GCM",
+      iv: toArrayBuffer(iv),
+      additionalData: toArrayBuffer(
+        encodeAuthenticatorAdditionalData(additionalData),
+      ),
+      tagLength: 128,
+    },
+    key,
+    toArrayBuffer(encoder.encode(plaintext)),
+  );
+
+  return {
+    version: 1,
+    algorithm: "AES-GCM",
+    ciphertext: bytesToBase64Url(new Uint8Array(ciphertext)),
+    iv: bytesToBase64Url(iv),
+    additionalDataVersion: 1,
+  };
+}
+
+export async function decryptAuthenticatorItem(
+  provider: CryptoProvider,
+  vaultKey: Uint8Array,
+  payload: EncryptedPayloadV1,
+  additionalData: AuthenticatorAdditionalData,
+): Promise<string> {
+  const key = await importVaultKey(provider, vaultKey);
+  const plaintext = await provider.subtle.decrypt(
+    {
+      name: "AES-GCM",
+      iv: toArrayBuffer(base64UrlToBytes(payload.iv)),
+      additionalData: toArrayBuffer(
+        encodeAuthenticatorAdditionalData(additionalData),
+      ),
+      tagLength: 128,
+    },
+    key,
+    toArrayBuffer(base64UrlToBytes(payload.ciphertext)),
+  );
+  return decoder.decode(plaintext);
+}
+
+export interface PromptAdditionalData {
+  vaultId: string;
+  itemId: string;
+  encryptionVersion: number;
+}
+
+function encodePromptAdditionalData(data: PromptAdditionalData) {
+  // A whole prompt item (title, body, tags) is encrypted as one opaque blob.
+  // AAD binds the ciphertext to its vault + item identity, using a fresh
+  // "keep:prompt" label so prompt ciphertexts cannot be replayed as password
+  // or authenticator items and vice versa.
+  return encoder.encode(
+    [
+      "keep",
+      "prompt",
+      "v1",
+      data.vaultId,
+      data.itemId,
+      String(data.encryptionVersion),
+    ].join(":"),
+  );
+}
+
+export async function encryptPromptItem(
+  provider: CryptoProvider,
+  vaultKey: Uint8Array,
+  plaintext: string,
+  additionalData: PromptAdditionalData,
+): Promise<EncryptedPayloadV1> {
+  const key = await importVaultKey(provider, vaultKey);
+  const iv = provider.getRandomValues(new Uint8Array(12));
+  const ciphertext = await provider.subtle.encrypt(
+    {
+      name: "AES-GCM",
+      iv: toArrayBuffer(iv),
+      additionalData: toArrayBuffer(encodePromptAdditionalData(additionalData)),
+      tagLength: 128,
+    },
+    key,
+    toArrayBuffer(encoder.encode(plaintext)),
+  );
+
+  return {
+    version: 1,
+    algorithm: "AES-GCM",
+    ciphertext: bytesToBase64Url(new Uint8Array(ciphertext)),
+    iv: bytesToBase64Url(iv),
+    additionalDataVersion: 1,
+  };
+}
+
+export async function decryptPromptItem(
+  provider: CryptoProvider,
+  vaultKey: Uint8Array,
+  payload: EncryptedPayloadV1,
+  additionalData: PromptAdditionalData,
+): Promise<string> {
+  const key = await importVaultKey(provider, vaultKey);
+  const plaintext = await provider.subtle.decrypt(
+    {
+      name: "AES-GCM",
+      iv: toArrayBuffer(base64UrlToBytes(payload.iv)),
+      additionalData: toArrayBuffer(encodePromptAdditionalData(additionalData)),
+      tagLength: 128,
+    },
+    key,
+    toArrayBuffer(base64UrlToBytes(payload.ciphertext)),
+  );
+  return decoder.decode(plaintext);
+}
