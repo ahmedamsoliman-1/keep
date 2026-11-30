@@ -10,7 +10,8 @@
     "./repositories/environment": "./src/repositories/environment-repository.ts",
     "./repositories/project": "./src/repositories/project-repository.ts",
     "./repositories/vault": "./src/repositories/vault-repository.ts",
-    "./repositories/password": "./src/repositories/password-repository.ts"
+    "./repositories/password": "./src/repositories/password-repository.ts",
+    "./repositories/authenticator": "./src/repositories/authenticator-repository.ts"
   },
   "scripts": {
     "build": "tsc --noEmit",
