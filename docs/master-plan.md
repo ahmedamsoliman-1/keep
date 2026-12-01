@@ -4132,8 +4132,8 @@ the server only stores ciphertext. The detailed spec and phasing live in
     immediately. Entries are masked by default with per-row reveal/hide,
     copy-password and copy-username; decrypted values live only in memory and drop
     on lock/sign-out/auto-lock. Unit test covers the decrypt round-trip + AAD/GCM
-    rejection. Create/edit/import stay web-only; desktop/mobile reach still to
-    come.
+    rejection. Create/edit/import stay web-only on the web task; Android v0.2.0
+    now has full create/edit/delete, while desktop reach is still to come.
 - **P3 — Sharing.** Secure sharing and browser-extension autofill (aligns with
   the team/shared backlog below).
 
@@ -4245,6 +4245,19 @@ The detailed spec lives in [`docs/prompts.md`](prompts.md).
   Samsung tablet/DeX validation, an optional Quick Settings tile, and research
   into supported Samsung clipboard APIs. Keep will not bypass Android privacy
   controls or depend on Samsung-only behavior.
+- **Phase 16b — Keep for Android vault companion (v0.2.0, 2026-11-30)** — turns
+  the Phase 16 clipboard beta into the mobile companion for the shared vault.
+  Adds Passwords, Authenticator codes and Prompts with the existing device
+  authorization and zero-knowledge vault. Passphrase/recovery unlock, optional
+  Keystore-backed quick unlock via the device-wrapped key, auto-lock, local TOTP
+  generation, client-side search and full add/edit/delete/copy flows. The
+  device-scope request expands to `environments:read`, clipboard read/write/
+  receive, and passwords/authenticator/prompts read/write (10 scopes). No new
+  backend, database, identity, or storage provider. Existing clipboard-only
+  device sessions are prompted to reconnect; clipboard keeps working until they
+  do. Verified: unit tests, browser UI at 390px and 768px in light/dark, and an
+  arm64 Android 16 emulator for boot, WebCrypto/Keystore and PBKDF2. The signed
+  release still uses the existing `native-release` keystore workflow.
 - **Phase 17 — iPhone / iPad companion** (Share Extension, App Intents) — Ph 6.
   iOS blocks background clipboard access and shows a paste banner, so it is
   share-driven like Android. Reuses the same server + contracts.
@@ -4348,18 +4361,18 @@ The detailed spec lives in [`docs/prompts.md`](prompts.md).
 
 ## Phase attention summary (2026-07-19)
 
-| Area                 | State                      | Next attention                                                        |
-| -------------------- | -------------------------- | --------------------------------------------------------------------- |
-| Keep Secrets core    | Shipped                    | Revision history, activity, comparison UI, hardening                  |
-| Keep Passwords       | P0a shipped (web)          | Browser-CSV import + cleanup (P0b); generator, breach check (P1)      |
-| Web Clipboard        | Shipped                    | Operational hardening and client-side encryption threat model         |
-| VS Code Clipboard    | Shipped, request/response  | Live receive, notifications, paste-last, keybindings                  |
-| macOS Clipboard      | Shipped                    | Receive/auto-place, native sensitivity signals, notarization, updater |
-| Windows Clipboard    | Implemented, release gated | Credential Manager, Authenticode, clean-device validation             |
-| Android/Samsung      | Public beta                | Sharesheet, notifications, biometrics, DeX, Quick Settings            |
-| Device platform      | Partial                    | Presence, rename, revoke, delivery acknowledgement                    |
-| Wear OS/Galaxy Watch | Planned                    | W0 feasibility and threat model after Android foundations             |
-| iOS/iPadOS           | Planned                    | Share Extension and explicit paste-driven UX                          |
+| Area                 | State                           | Next attention                                                        |
+| -------------------- | ------------------------------- | --------------------------------------------------------------------- |
+| Keep Secrets core    | Shipped                         | Revision history, activity, comparison UI, hardening                  |
+| Keep Passwords       | P0a shipped (web)               | Browser-CSV import + cleanup (P0b); generator, breach check (P1)      |
+| Web Clipboard        | Shipped                         | Operational hardening and client-side encryption threat model         |
+| VS Code Clipboard    | Shipped, request/response       | Live receive, notifications, paste-last, keybindings                  |
+| macOS Clipboard      | Shipped                         | Receive/auto-place, native sensitivity signals, notarization, updater |
+| Windows Clipboard    | Implemented, release gated      | Credential Manager, Authenticode, clean-device validation             |
+| Android/Samsung      | Public beta (vault + clipboard) | Sharesheet, notifications, biometrics, DeX, Quick Settings            |
+| Device platform      | Partial                         | Presence, rename, revoke, delivery acknowledgement                    |
+| Wear OS/Galaxy Watch | Planned                         | W0 feasibility and threat model after Android foundations             |
+| iOS/iPadOS           | Planned                         | Share Extension and explicit paste-driven UX                          |
 
 ## Suggested commit boundaries (historical — Step 0 + Phases 12–13, shipped)
 

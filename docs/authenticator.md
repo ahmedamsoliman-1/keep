@@ -36,6 +36,14 @@ the natural fourth section because it:
 - gives users one platform instead of separate password and OTP tools,
 - creates a clean path to mobile and desktop code generation later.
 
+## Android surface
+
+Keep for Android (v0.2.0) added the first native Authenticator surface. After
+the vault is unlocked, accounts are decrypted locally, codes are generated on
+the device with WebCrypto HMAC per RFC 6238, and the code list refreshes once a
+second. Accounts can be added from an `otpauth://totp` link or manually, edited
+and deleted; secrets never leave the device unencrypted.
+
 ## Delivery phases
 
 ### A0 — Web foundation

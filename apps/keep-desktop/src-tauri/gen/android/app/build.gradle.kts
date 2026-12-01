@@ -19,7 +19,7 @@ val releaseKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
 val releaseKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
 
 android {
-    compileSdk = 35
+    compileSdk = 36
     namespace = "space.aamsdn.keep_clipboard"
     defaultConfig {
         manifestPlaceholders["usesCleartextTraffic"] = "false"

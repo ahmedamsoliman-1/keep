@@ -17,7 +17,7 @@ import { KeepLogo, KeepMark } from "@/components/brand/keep-logo";
 export const metadata: Metadata = {
   title: "Download Keep",
   description:
-    "Get the Keep Clipboard app for macOS and the Keep extension for VS Code.",
+    "Get Keep for Android, the Keep Clipboard app for macOS, and the Keep extension for VS Code.",
 };
 
 const MAC_DMG = "/downloads/Keep-Clipboard-0.1.0-arm64.dmg";
@@ -46,8 +46,9 @@ const WINDOWS_FEATURES = [
 ];
 
 const ANDROID_FEATURES = [
-  "Send text explicitly through Keep",
-  "Browse history and tap an item to copy",
+  "Unlock your encrypted vault and manage passwords",
+  "Authenticator codes generated locally on the phone",
+  "Searchable prompt library and Keep Clipboard history",
   "Samsung tablet and DeX-friendly interface",
 ];
 
@@ -235,10 +236,10 @@ export default async function DownloadPage() {
               </span>
               <div>
                 <h2 className="text-lg font-semibold tracking-[-0.02em]">
-                  Keep Clipboard for Android &amp; Samsung
+                  Keep for Android &amp; Samsung
                 </h2>
                 <p className="text-xs text-white/50">
-                  Public beta · direct APK
+                  Direct APK beta · Passwords, Codes, Prompts and Clipboard
                 </p>
               </div>
             </div>
@@ -273,7 +274,8 @@ export default async function DownloadPage() {
                 Follow signed releases on GitHub
               </a>
               <p className="text-xs leading-5 text-white/45">
-                Android limits background clipboard access. This beta uses
+                Android limits background clipboard access. Passwords, codes and
+                prompts stay end-to-end encrypted on the device. This beta uses
                 manual sending; Share Sheet, biometrics, notifications, and
                 deeper Samsung integration are planned for later updates.
               </p>

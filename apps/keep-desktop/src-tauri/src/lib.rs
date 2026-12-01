@@ -56,7 +56,10 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             secure_session::secure_get_token,
             secure_session::secure_set_token,
-            secure_session::secure_delete_token
+            secure_session::secure_delete_token,
+            secure_session::secure_get_device_secret,
+            secure_session::secure_set_device_secret,
+            secure_session::secure_delete_device_secret
         ])
         .setup(|_app| {
             #[cfg(desktop)]
