@@ -27,13 +27,18 @@ from Settings.
 - `keep:v1:device-token:{tokenHash}`
 - `keep:v1:user:{userId}:device-sessions`
 
-## Initial scopes
+## Scopes
 
-- `projects:read`
-- `environments:read`
-- `variables:read`
-- `variables:write`
+The contract currently allows these device scopes (at most 12 per request):
 
-The first extension milestone enables bearer access only for project,
-environment, and encrypted-variable discovery. Write and vault-key workflows
-remain disabled until their device-specific encryption design is completed.
+- `projects:read`, `environments:read`, `variables:read`, `variables:write`
+- `clipboard:read`, `clipboard:write`, `clipboard:receive`
+- `passwords:read`, `passwords:write`
+- `authenticator:read`, `authenticator:write`
+- `prompts:read`, `prompts:write`
+
+The VS Code extension requests the project/environment/variable scopes it needs.
+Keep for Android requests `environments:read` (for vault status), the clipboard
+scopes, and all read/write scopes for passwords, authenticator codes and prompts.
+`GET /api/v1/device/vault-key` is bound to the device session and needs no
+additional scope; revoking the session removes the wrapped-key record.

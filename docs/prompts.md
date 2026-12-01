@@ -29,6 +29,12 @@ save a prompt once, then edit and copy it whenever it is needed.
 - The workspace supports add, edit, delete, tag, search, and one-click copy of
   the prompt body. It requires an unlocked vault, like Passwords.
 
+## Android surface
+
+Keep for Android (v0.2.0) mirrors the web workspace: search by title, body or
+tag, open a prompt, copy its body, and add, edit or delete prompts. Decryption
+and search happen on the phone after the shared vault is unlocked.
+
 ## API
 
 - `GET /api/v1/prompts` — list encrypted prompt items.

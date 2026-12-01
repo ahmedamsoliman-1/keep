@@ -84,8 +84,17 @@ VS Code, desktop, and mobile via the existing device-auth + api-client.
   vault. Locked until the shared vault unlock; then `client.passwords.list()`
   ciphertext is decrypted locally with the in-memory vault key and shown masked,
   with per-row reveal/hide, copy-password and copy-username. Plaintext lives only
-  in memory while unlocked. See `docs/vscode-integration.md`. Create/edit/import
-  and desktop/mobile reach are still to come.
+  in memory while unlocked. See `docs/vscode-integration.md`. Create/edit/import and desktop
+  reach are still to come.
+
+### P2b (shipped): Keep for Android
+
+The Android companion (v0.2.0) unlocks the shared vault with the passphrase or
+recovery key, or silently through the device-wrapped key, then supports search,
+add, edit, delete, copy, reveal, favorites, folders and tags. Entries are
+decrypted in the webview with `@keephq/crypto` and the unwrapped key is zeroed
+on lock, auto-lock, sign-out and account switch. Quick unlock stores a random
+device secret in Android Keystore and uploads only the wrapped vault key.
 
 ### Phase P3 — Sharing
 

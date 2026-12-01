@@ -44,7 +44,7 @@ const clientLabel =
 const client = new KeepClient({
   baseUrl: SERVER,
   getAccessToken: () => Promise.resolve(token),
-  fetch: tauriFetch as unknown as typeof globalThis.fetch,
+  fetch: tauriFetch,
 });
 
 const secureToken = {
@@ -140,7 +140,7 @@ async function showMain(deviceName: string) {
   setStatus(paused ? "paused" : "on");
   if (!isMobile) {
     try {
-      ($("autostart-toggle") as HTMLInputElement).checked = await isEnabled();
+      $<HTMLInputElement>("autostart-toggle").checked = await isEnabled();
     } catch {
       /* autostart may be unavailable in dev */
     }
@@ -182,19 +182,21 @@ async function refreshHistory() {
       preview.type = "button";
       preview.textContent = item.safePreview ?? `${item.sensitivity} item`;
       preview.title = "Copy this item";
-      preview.addEventListener("click", async () => {
-        try {
-          const detail =
-            item.persistenceMode === "once"
-              ? await client.clipboard.consume(item.id)
-              : await client.clipboard.get(item.id);
-          await writeText(detail.content);
-          preview.textContent = "Copied to this device";
-          if (item.persistenceMode === "once") await refreshHistory();
-          window.setTimeout(() => void refreshHistory(), 1200);
-        } catch (error) {
-          preview.textContent = `Could not copy: ${msg(error)}`;
-        }
+      preview.addEventListener("click", () => {
+        void (async () => {
+          try {
+            const detail =
+              item.persistenceMode === "once"
+                ? await client.clipboard.consume(item.id)
+                : await client.clipboard.get(item.id);
+            await writeText(detail.content);
+            preview.textContent = "Copied to this device";
+            if (item.persistenceMode === "once") await refreshHistory();
+            window.setTimeout(() => void refreshHistory(), 1200);
+          } catch (error) {
+            preview.textContent = `Could not copy: ${msg(error)}`;
+          }
+        })();
       });
       const meta = document.createElement("span");
       meta.className = "meta";
@@ -211,10 +213,10 @@ async function refreshHistory() {
 }
 
 async function sendManualText() {
-  const input = $("manual-text") as HTMLTextAreaElement;
+  const input = $<HTMLTextAreaElement>("manual-text");
   const content = input.value.trim();
   if (!content) return;
-  const button = $("manual-send") as HTMLButtonElement;
+  const button = $<HTMLButtonElement>("manual-send");
   button.disabled = true;
   try {
     await client.clipboard.create({
@@ -235,7 +237,7 @@ async function sendManualText() {
 // --- Pairing (device authorization, PKCE) ---
 
 async function connect() {
-  const button = $("connect-btn") as HTMLButtonElement;
+  const button = $<HTMLButtonElement>("connect-btn");
   button.disabled = true;
   connectHint("Reaching Keep…");
   try {
@@ -393,23 +395,22 @@ async function init() {
   $("desktop-controls").classList.toggle("hidden", isMobile);
   $("mobile-compose").classList.toggle("hidden", !isMobile);
 
-  ($("pause-toggle") as HTMLInputElement).addEventListener(
+  $<HTMLInputElement>("pause-toggle").addEventListener("change", (event) => {
+    paused = (event.target as HTMLInputElement).checked;
+    setStatus(paused ? "paused" : "on");
+  });
+
+  $<HTMLInputElement>("autostart-toggle").addEventListener(
     "change",
     (event) => {
-      paused = (event.target as HTMLInputElement).checked;
-      setStatus(paused ? "paused" : "on");
-    },
-  );
-
-  ($("autostart-toggle") as HTMLInputElement).addEventListener(
-    "change",
-    async (event) => {
       const on = (event.target as HTMLInputElement).checked;
-      try {
-        await (on ? enable() : disable());
-      } catch {
-        /* ignore in dev */
-      }
+      void (async () => {
+        try {
+          await (on ? enable() : disable());
+        } catch {
+          /* ignore in dev */
+        }
+      })();
     },
   );
 
@@ -432,4 +433,18 @@ async function init() {
   }
 }
 
-window.addEventListener("DOMContentLoaded", () => void init());
+window.addEventListener("DOMContentLoaded", () => {
+  if (isMobile) {
+    // Android gets the full companion application; macOS and Windows keep the
+    // compact menu-bar clipboard popover.
+    document.getElementById("desktop-app")?.remove();
+    const root = document.getElementById("mobile-root");
+    if (root) {
+      void import("./mobile/app").then(({ mountMobileApp }) =>
+        mountMobileApp(root),
+      );
+    }
+    return;
+  }
+  void init();
+});

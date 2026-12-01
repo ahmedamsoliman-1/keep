@@ -5,13 +5,13 @@ export function bytesToBase64Url(bytes: Uint8Array): string {
   }
 
   return btoa(binary)
-    .replaceAll("+", "-")
-    .replaceAll("/", "_")
+    .replace(/\+/gu, "-")
+    .replace(/\//gu, "_")
     .replace(/=+$/u, "");
 }
 
 export function base64UrlToBytes(value: string): Uint8Array {
-  const base64 = value.replaceAll("-", "+").replaceAll("_", "/");
+  const base64 = value.replace(/-/gu, "+").replace(/_/gu, "/");
   const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
   const binary = atob(padded);
   return Uint8Array.from(binary, (character) => character.charCodeAt(0));

@@ -1,10 +1,10 @@
 # Keep Clipboard native clients
 
-A menu-bar app that watches this machine's clipboard and **automatically** sends
-whatever you copy to Keep, where it appears live in the web UI and on your other
-paired devices. Built with [Tauri](https://tauri.app) (thin Rust shell + a small
-webview that reuses `@keephq/api-client` and `@keephq/domain`). The same client
-UI is also the foundation for the Android/Samsung companion.
+A menu-bar app for macOS and Windows that watches this machine's clipboard and
+**automatically** sends whatever you copy to Keep, plus **Keep for Android**, a
+full mobile companion for the same zero-knowledge vault. Built with
+[Tauri](https://tauri.app) (thin Rust shell + a webview that reuses
+`@keephq/api-client`, `@keephq/crypto` and `@keephq/domain`).
 
 > It is a **client**, not a server. There is no "desktop server" — the app talks
 > to the already-deployed Keep backend (`keep.aamsdn.space`). See
@@ -16,24 +16,33 @@ UI is also the foundation for the Android/Samsung companion.
   `POST /api/v1/clipboard/items` with the correct platform origin.
 - Lists remote history and copies a selected item to the local clipboard;
   one-time items are consumed atomically.
-- On Android, provides explicit paste-and-send plus tap-to-copy history. It does
-  not attempt restricted background clipboard reads.
+- On Android, provides a mobile-first companion: unlock the vault, search/add/
+  edit/delete/copy passwords, generate authenticator codes locally, manage
+  prompts, and send/browse clipboard text explicitly. It does not attempt
+  restricted background clipboard reads.
+- The Android vault key stays in memory only. Optional quick unlock wraps it
+  with a random device secret stored through an AES-256-GCM Android Keystore
+  key; only the wrapped vault key is stored on the server, bound to the
+  revocable device session.
 - **Secret-guard:** content that `detectSensitivity()` classifies as a secret
   (private keys, tokens, `AWS_SECRET_ACCESS_KEY`, …) is skipped, silently. No
   prompts.
 - **Pause** toggle for when you're about to copy sensitive junk.
 - **Start at login** toggle on desktop.
 - Pairs as a device via the same browser-approval flow the VS Code extension
-  uses; the token is currently stored via the Tauri store.
+  uses. Android stores the token and quick-unlock secret in Keystore-backed
+  storage; macOS/Windows currently use the Tauri store.
 
 ## Platform release gates
 
 - Windows builds use `src-tauri/tauri.windows.conf.json` and must be produced on
   a Windows runner. Before distribution, replace the Tauri token store with
   Windows Credential Manager and verify MSI/NSIS signing behavior.
-- Android builds require Rust/Cargo, Android Studio/SDK/NDK, Android signing,
-  Keystore-backed credential storage, biometric gating, Sharesheet intent
-  handling, content-free notifications, and Samsung tablet/DeX device testing.
+- Android builds require Rust/Cargo with the four Android targets, Android
+  Studio/SDK/NDK, and the product's existing release keystore. Keystore-backed
+  token and quick-unlock storage is implemented. Biometric gating, Sharesheet
+  intent handling, content-free notifications, and Samsung tablet/DeX device
+  testing remain release follow-ups.
 - Neither native phase includes Keep Secrets functionality.
 
 ## Prerequisites
@@ -118,9 +127,10 @@ each machine whose clipboard you want to sync.
 
 ## Status / not yet done
 
-- Token is in the Tauri store; **Keychain** storage is the next hardening step.
+- Android uses Android Keystore; macOS/Windows still use the Tauri store, so
+  **Keychain / Credential Manager** storage is the next desktop hardening step.
 - Clipboard is read via `tauri-plugin-clipboard-manager` (text polling); native
   `changeCount` + concealed-type detection (to skip password-manager copies at
   the OS level, not just via regex) is a follow-up.
-- **Receive** (show items from other devices, optional auto-place into the local
-  clipboard) is not built yet — send-only for now.
+- Desktop **receive** (optional auto-place into the local clipboard) is not
+  built yet. Android browses remote history and copies explicitly.

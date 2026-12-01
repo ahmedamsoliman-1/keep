@@ -188,6 +188,7 @@ jobs:
             "platforms;android-35" \
             "platforms;android-36" \
             "build-tools;35.0.0" \
+            "build-tools;36.0.0" \
             "ndk;27.2.12479018"
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter keep-desktop typecheck
@@ -205,7 +206,7 @@ jobs:
         run: |
           source_apk="apps/keep-desktop/src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk"
           test -f "$source_apk"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$source_apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$source_apk"
           mkdir -p android-release
           cp "$source_apk" android-release/Keep-Clipboard-Android-universal.apk
       - uses: actions/upload-artifact@v4

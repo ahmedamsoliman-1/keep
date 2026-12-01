@@ -54,9 +54,15 @@ importers:
       '@keephq/api-contract':
         specifier: workspace:*
         version: link:../../packages/api-contract
+      '@keephq/crypto':
+        specifier: workspace:*
+        version: link:../../packages/crypto
       '@keephq/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@keephq/dotenv':
+        specifier: workspace:*
+        version: link:../../packages/dotenv
       '@tauri-apps/api':
         specifier: ^2
         version: 2.11.1
@@ -85,6 +91,9 @@ importers:
       vite:
         specifier: ^6.0.3
         version: 6.4.3(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.9.0)
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.9.0)
 
   apps/vscode-extension:
     dependencies:
@@ -3279,6 +3288,7 @@ packages:
   eslint@9.39.5:
     resolution: {integrity: sha512-DgZS62aPLXKlnxILS/AYCoRvHaZeXceIzlXPkkGGzJWSow1aEk0lbTlxUSlyjC8jcaKxAdOnTDz+o1JFSBsyjw==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+    deprecated: This version is no longer supported. Please see https://eslint.org/version-support for other options.
     hasBin: true
     peerDependencies:
       jiti: '*'
