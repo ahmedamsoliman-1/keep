@@ -49,7 +49,7 @@ describe("API error mapping", () => {
 
   it("only requests scopes the device-authorization contract allows", () => {
     expect(new Set(DEVICE_SCOPES).size).toBe(DEVICE_SCOPES.length);
-    expect(DEVICE_SCOPES.length).toBeLessThanOrEqual(12);
+    expect(DEVICE_SCOPES.length).toBeLessThanOrEqual(15);
     expect(DEVICE_SCOPES).toContain("environments:read");
     expect(DEVICE_SCOPES).toContain("passwords:read");
     expect(DEVICE_SCOPES).toContain("passwords:write");
@@ -57,6 +57,8 @@ describe("API error mapping", () => {
     expect(DEVICE_SCOPES).toContain("authenticator:write");
     expect(DEVICE_SCOPES).toContain("prompts:read");
     expect(DEVICE_SCOPES).toContain("prompts:write");
+    expect(DEVICE_SCOPES).toContain("apikeys:read");
+    expect(DEVICE_SCOPES).toContain("apikeys:write");
     expect(DEVICE_SCOPES).toContain("clipboard:write");
   });
 });

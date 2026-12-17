@@ -43,6 +43,15 @@ export const apiErrorCodeSchema = z.enum([
   "PROMPT_ITEM_NOT_FOUND",
   "PROMPT_VERSION_CONFLICT",
   "DUPLICATE_PROMPT",
+  "API_KEYS_DISABLED",
+  "API_KEY_ITEM_NOT_FOUND",
+  "API_KEY_VERSION_CONFLICT",
+  "DUPLICATE_API_KEY",
+  "FILE_SECRETS_DISABLED",
+  "FILE_SECRET_ITEM_NOT_FOUND",
+  "FILE_SECRET_VERSION_CONFLICT",
+  "DUPLICATE_FILE_SECRET",
+  "FILE_SECRET_TOO_LARGE",
   "INTERNAL_ERROR",
 ]);
 
@@ -85,12 +94,16 @@ export const deviceScopeSchema = z.enum([
   "authenticator:write",
   "prompts:read",
   "prompts:write",
+  "apikeys:read",
+  "apikeys:write",
+  "filesecrets:read",
+  "filesecrets:write",
 ]);
 export const createDeviceAuthorizationRequestSchema = z.object({
   deviceName: z.string().trim().min(1).max(80),
   clientName: z.string().trim().min(1).max(80).default("Keep VS Code"),
   codeChallenge: z.string().min(43).max(128),
-  scopes: z.array(deviceScopeSchema).min(1).max(12),
+  scopes: z.array(deviceScopeSchema).min(1).max(17),
 });
 export const exchangeDeviceAuthorizationRequestSchema = z.object({
   codeVerifier: z.string().min(43).max(128),
@@ -543,6 +556,80 @@ export const promptListSchema = z.object({
   items: z.array(promptItemDtoSchema),
 });
 
+/**
+ * An API-key entry is encrypted client-side as one opaque blob (name, key,
+ * expiry, notes and tags all live inside the ciphertext). The server stores
+ * and returns only ciphertext + identity + per-item version, so it never learns
+ * which services the user holds keys for.
+ */
+export const apiKeyItemDtoSchema = z.object({
+  id: z.string().uuid(),
+  vaultId: z.string().min(1),
+  version: z.number().int().nonnegative(),
+  encryptedData: z.string().min(1).max(1_000_000),
+  encryptionIv: z.string().min(1).max(256),
+  encryptionVersion: z.number().int().positive(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+
+export const createApiKeyItemRequestSchema = z.object({
+  id: z.string().uuid(),
+  encryptedData: z.string().min(1).max(1_000_000),
+  encryptionIv: z.string().min(1).max(256),
+  encryptionVersion: z.literal(1),
+});
+
+export const updateApiKeyItemRequestSchema = z.object({
+  encryptedData: z.string().min(1).max(1_000_000),
+  encryptionIv: z.string().min(1).max(256),
+  encryptionVersion: z.literal(1),
+  expectedVersion: z.number().int().nonnegative(),
+});
+
+export const apiKeyListSchema = z.object({
+  items: z.array(apiKeyItemDtoSchema),
+});
+
+/**
+ * A file-secret entry (service-account JSON, certificates, keystores, .env
+ * dumps, license blobs…) is encrypted client-side as one opaque blob: the
+ * display name, original file name, arbitrary file content, encoding hint,
+ * notes and tags all live inside the ciphertext. Text files are stored as
+ * UTF-8; binary files as base64. The server stores and returns only ciphertext
+ * + identity + per-item version, and never learns file names or contents.
+ * The larger `encryptedData` cap accommodates files up to ~1 MB after
+ * base64 expansion and JSON envelope overhead.
+ */
+export const fileSecretItemDtoSchema = z.object({
+  id: z.string().uuid(),
+  vaultId: z.string().min(1),
+  version: z.number().int().nonnegative(),
+  encryptedData: z.string().min(1).max(2_000_000),
+  encryptionIv: z.string().min(1).max(256),
+  encryptionVersion: z.number().int().positive(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+
+export const createFileSecretItemRequestSchema = z.object({
+  id: z.string().uuid(),
+  encryptedData: z.string().min(1).max(2_000_000),
+  encryptionIv: z.string().min(1).max(256),
+  encryptionVersion: z.literal(1),
+});
+
+export const updateFileSecretItemRequestSchema = z.object({
+  encryptedData: z.string().min(1).max(2_000_000),
+  encryptionIv: z.string().min(1).max(256),
+  encryptionVersion: z.literal(1),
+  expectedVersion: z.number().int().nonnegative(),
+});
+
+export const fileSecretListSchema = z.object({
+  items: z.array(fileSecretItemDtoSchema),
+});
+
 export function createSuccessResponse<T>(data: T, requestId: string) {
   return { data, meta: { requestId } };
 }
@@ -650,3 +737,19 @@ export type UpdatePromptItemRequest = z.infer<
   typeof updatePromptItemRequestSchema
 >;
 export type PromptList = z.infer<typeof promptListSchema>;
+export type ApiKeyItemDto = z.infer<typeof apiKeyItemDtoSchema>;
+export type CreateApiKeyItemRequest = z.infer<
+  typeof createApiKeyItemRequestSchema
+>;
+export type UpdateApiKeyItemRequest = z.infer<
+  typeof updateApiKeyItemRequestSchema
+>;
+export type ApiKeyList = z.infer<typeof apiKeyListSchema>;
+export type FileSecretItemDto = z.infer<typeof fileSecretItemDtoSchema>;
+export type CreateFileSecretItemRequest = z.infer<
+  typeof createFileSecretItemRequestSchema
+>;
+export type UpdateFileSecretItemRequest = z.infer<
+  typeof updateFileSecretItemRequestSchema
+>;
+export type FileSecretList = z.infer<typeof fileSecretListSchema>;

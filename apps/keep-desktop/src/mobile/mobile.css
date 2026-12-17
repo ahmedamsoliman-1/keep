@@ -524,6 +524,12 @@ html.mobile body {
   color: var(--km-warn);
 }
 
+.km-chip--danger {
+  border-color: color-mix(in srgb, var(--km-danger) 35%, var(--km-border));
+  background: var(--km-danger-soft);
+  color: var(--km-danger);
+}
+
 .km-chip--accent {
   border-color: color-mix(in srgb, var(--km-accent) 35%, var(--km-border));
   background: var(--km-accent-soft);
@@ -772,7 +778,7 @@ html.mobile body {
   bottom: 0;
   z-index: 40;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   width: min(100%, 760px);
   padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
   transform: translateX(-50%);

@@ -1,5 +1,7 @@
 import type {
   BulkEnvironmentRequest,
+  ApiKeyItemDto,
+  CreateApiKeyItemRequest,
   CreateAuthenticatorItemRequest,
   CreateEnvironmentRequest,
   CreatePasswordItemRequest,
@@ -9,13 +11,17 @@ import type {
   CreateVaultRequest,
   AuthenticatorItemDto,
   EnvironmentDto,
+  FileSecretItemDto,
+  CreateFileSecretItemRequest,
   ImportEnvironmentRequest,
   ImportPasswordsRequest,
   PasswordItemDto,
   ProjectDto,
+  UpdateApiKeyItemRequest,
   PromptItemDto,
   UpdateAuthenticatorItemRequest,
   UpdateEnvironmentRequest,
+  UpdateFileSecretItemRequest,
   UpdatePasswordItemRequest,
   UpdatePromptItemRequest,
   UpdateProjectRequest,
@@ -50,6 +56,8 @@ interface VaultState {
   passwords?: Record<string, PasswordItemDto>;
   authenticators?: Record<string, AuthenticatorItemDto>;
   prompts?: Record<string, PromptItemDto>;
+  apiKeys?: Record<string, ApiKeyItemDto>;
+  fileSecrets?: Record<string, FileSecretItemDto>;
 }
 
 export interface WorkspaceOverviewEnvironment extends EnvironmentDto {
@@ -135,6 +143,14 @@ function promptMap(state: VaultState) {
   if (!state.prompts) state.prompts = {};
   return state.prompts;
 }
+function apiKeyMap(state: VaultState) {
+  if (!state.apiKeys) state.apiKeys = {};
+  return state.apiKeys;
+}
+function fileSecretMap(state: VaultState) {
+  if (!state.fileSecrets) state.fileSecrets = {};
+  return state.fileSecrets;
+}
 function passwordList(state: VaultState) {
   return Object.values(state.passwords ?? {}).sort((a, b) =>
     b.updatedAt.localeCompare(a.updatedAt),
@@ -147,6 +163,16 @@ function authenticatorList(state: VaultState) {
 }
 function promptList(state: VaultState) {
   return Object.values(state.prompts ?? {}).sort((a, b) =>
+    b.updatedAt.localeCompare(a.updatedAt),
+  );
+}
+function apiKeyList(state: VaultState) {
+  return Object.values(state.apiKeys ?? {}).sort((a, b) =>
+    b.updatedAt.localeCompare(a.updatedAt),
+  );
+}
+function fileSecretList(state: VaultState) {
+  return Object.values(state.fileSecrets ?? {}).sort((a, b) =>
     b.updatedAt.localeCompare(a.updatedAt),
   );
 }
@@ -879,6 +905,136 @@ export class RedisPromptRepository {
       if (current.version !== expectedVersion)
         return { conflictVersion: current.version };
       delete prompts[id];
+      return { deleted: true as const };
+    });
+  }
+}
+
+export class RedisApiKeyRepository {
+  public constructor(private readonly redis: KeepRedis) {}
+
+  public async list(ownerId: string) {
+    const result = await stateFor(this.redis, ownerId);
+    return result ? apiKeyList(result.state) : [];
+  }
+
+  public async create(ownerId: string, input: CreateApiKeyItemRequest) {
+    return mutate(this.redis, ownerId, (state) => {
+      const apiKeys = apiKeyMap(state);
+      if (apiKeys[input.id]) return { duplicate: true as const };
+      const timestamp = now();
+      const item: ApiKeyItemDto = {
+        id: input.id,
+        vaultId: state.vault.vaultId,
+        version: 0,
+        encryptedData: input.encryptedData,
+        encryptionIv: input.encryptionIv,
+        encryptionVersion: input.encryptionVersion,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      };
+      apiKeys[input.id] = item;
+      return { item };
+    });
+  }
+
+  public async update(
+    ownerId: string,
+    id: string,
+    input: UpdateApiKeyItemRequest,
+  ) {
+    return mutate(this.redis, ownerId, (state) => {
+      const apiKeys = apiKeyMap(state);
+      const current = apiKeys[id];
+      if (!current) return null;
+      if (current.version !== input.expectedVersion)
+        return { conflictVersion: current.version };
+      const updated: ApiKeyItemDto = {
+        ...current,
+        encryptedData: input.encryptedData,
+        encryptionIv: input.encryptionIv,
+        encryptionVersion: input.encryptionVersion,
+        version: current.version + 1,
+        updatedAt: now(),
+      };
+      apiKeys[id] = updated;
+      return { item: updated, version: updated.version };
+    });
+  }
+
+  public async delete(ownerId: string, id: string, expectedVersion: number) {
+    return mutate(this.redis, ownerId, (state) => {
+      const apiKeys = apiKeyMap(state);
+      const current = apiKeys[id];
+      if (!current) return null;
+      if (current.version !== expectedVersion)
+        return { conflictVersion: current.version };
+      delete apiKeys[id];
+      return { deleted: true as const };
+    });
+  }
+}
+
+export class RedisFileSecretRepository {
+  public constructor(private readonly redis: KeepRedis) {}
+
+  public async list(ownerId: string) {
+    const result = await stateFor(this.redis, ownerId);
+    return result ? fileSecretList(result.state) : [];
+  }
+
+  public async create(ownerId: string, input: CreateFileSecretItemRequest) {
+    return mutate(this.redis, ownerId, (state) => {
+      const fileSecrets = fileSecretMap(state);
+      if (fileSecrets[input.id]) return { duplicate: true as const };
+      const timestamp = now();
+      const item: FileSecretItemDto = {
+        id: input.id,
+        vaultId: state.vault.vaultId,
+        version: 0,
+        encryptedData: input.encryptedData,
+        encryptionIv: input.encryptionIv,
+        encryptionVersion: input.encryptionVersion,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      };
+      fileSecrets[input.id] = item;
+      return { item };
+    });
+  }
+
+  public async update(
+    ownerId: string,
+    id: string,
+    input: UpdateFileSecretItemRequest,
+  ) {
+    return mutate(this.redis, ownerId, (state) => {
+      const fileSecrets = fileSecretMap(state);
+      const current = fileSecrets[id];
+      if (!current) return null;
+      if (current.version !== input.expectedVersion)
+        return { conflictVersion: current.version };
+      const updated: FileSecretItemDto = {
+        ...current,
+        encryptedData: input.encryptedData,
+        encryptionIv: input.encryptionIv,
+        encryptionVersion: input.encryptionVersion,
+        version: current.version + 1,
+        updatedAt: now(),
+      };
+      fileSecrets[id] = updated;
+      return { item: updated, version: updated.version };
+    });
+  }
+
+  public async delete(ownerId: string, id: string, expectedVersion: number) {
+    return mutate(this.redis, ownerId, (state) => {
+      const fileSecrets = fileSecretMap(state);
+      const current = fileSecrets[id];
+      if (!current) return null;
+      if (current.version !== expectedVersion)
+        return { conflictVersion: current.version };
+      delete fileSecrets[id];
       return { deleted: true as const };
     });
   }

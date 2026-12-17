@@ -113,3 +113,40 @@ export interface PromptRepository {
   list(ownerId: EntityId, vaultId: EntityId): Promise<PromptItem[]>;
   save(item: PromptItem): Promise<void>;
 }
+
+/**
+ * An API-key entry. The whole entry (name, key, expiry, notes, tags) is
+ * encrypted client-side into `encryptedData`; the server never sees the key or
+ * which service it belongs to. `version` provides per-item optimistic
+ * concurrency across devices.
+ */
+export interface ApiKeyItem extends AuditedEntity {
+  version: number;
+  encryptedData: string;
+  encryptionIv: string;
+  encryptionVersion: number;
+}
+
+export interface ApiKeyRepository {
+  list(ownerId: EntityId, vaultId: EntityId): Promise<ApiKeyItem[]>;
+  save(item: ApiKeyItem): Promise<void>;
+}
+
+/**
+ * A file-secret entry (service-account JSON, certificates, keystores, license
+ * blobs…). The whole entry (name, original file name, arbitrary content,
+ * encoding hint, notes, tags) is encrypted client-side into `encryptedData`;
+ * the server never sees the file name or content. `version` provides per-item
+ * optimistic concurrency across devices.
+ */
+export interface FileSecretItem extends AuditedEntity {
+  version: number;
+  encryptedData: string;
+  encryptionIv: string;
+  encryptionVersion: number;
+}
+
+export interface FileSecretRepository {
+  list(ownerId: EntityId, vaultId: EntityId): Promise<FileSecretItem[]>;
+  save(item: FileSecretItem): Promise<void>;
+}

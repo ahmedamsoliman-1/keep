@@ -1,10 +1,11 @@
 # Keep
 
 Keep is a secure, API-first platform for managing encrypted environment secrets,
-personal passwords, authenticator codes, reusable prompts, and synchronized
-clipboard text across the devices and tools where developers work.
+personal passwords, authenticator codes, reusable prompts, API keys, secret
+files, and synchronized clipboard text across the devices and tools where
+developers work.
 
-The platform has five connected products:
+The platform has seven connected products:
 
 - **Keep Secrets** organizes projects and environments, encrypts values on the
   client, and safely moves `.env` data between the web app and VS Code.
@@ -20,6 +21,15 @@ The platform has five connected products:
   on the client with the same vault key. Save, edit, tag, search, and copy
   prompts from a feature-flagged web section. See
   [docs/prompts.md](docs/prompts.md).
+- **Keep API Keys** is an encrypted register of the API keys developers
+  collect across services, with optional expiry dates, notes and tags so
+  rotation happens before keys break something. Feature-flagged web section and
+  an Android tab. See [docs/api-keys.md](docs/api-keys.md).
+- **Keep File Secrets** is an encrypted store for arbitrary secret files —
+  service-account JSON, TLS certificates, keystores, license blobs — encrypted
+  whole on the client with the same vault key. Text files stay readable;
+  binary files download byte-for-byte. Feature-flagged web section. See
+  [docs/file-secrets.md](docs/file-secrets.md).
 - **Keep Clipboard** synchronizes short-lived text between the web, VS Code,
   macOS, Windows, and Android/Samsung clients while filtering likely secrets
   where the platform permits automatic clipboard observation.
@@ -255,6 +265,12 @@ still requiring attention is:
   architecture, and delivery phases.
 - [Device authorization](docs/device-authorization.md) — browser-based native
   and editor pairing.
+- [API Keys](docs/api-keys.md) — encrypted API-key register with optional
+  expiry dates.
+- [File Secrets](docs/file-secrets.md) — encrypted store for arbitrary secret
+  files.
+- [Mobile app plan](docs/mobile-app.md) — the Keep-for-Android rethink: one
+  full companion app, app split, and feature-parity roadmap.
 - [Redis primary storage](docs/redis-storage.md) — persistence and operational
   model.
 - [Firebase constraints](docs/firebase-free-tier.md) — retained Firebase

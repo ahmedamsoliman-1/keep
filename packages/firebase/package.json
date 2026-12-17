@@ -12,7 +12,9 @@
     "./repositories/vault": "./src/repositories/vault-repository.ts",
     "./repositories/password": "./src/repositories/password-repository.ts",
     "./repositories/authenticator": "./src/repositories/authenticator-repository.ts",
-    "./repositories/prompt": "./src/repositories/prompt-repository.ts"
+    "./repositories/prompt": "./src/repositories/prompt-repository.ts",
+    "./repositories/api-key": "./src/repositories/api-key-repository.ts",
+    "./repositories/file-secret": "./src/repositories/file-secret-repository.ts"
   },
   "scripts": {
     "build": "tsc --noEmit",

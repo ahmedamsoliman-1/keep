@@ -135,6 +135,7 @@ export function trapFocus(root: HTMLElement, event: KeyboardEvent): void {
 
 type IconName =
   | "alert"
+  | "apiKey"
   | "arrowLeft"
   | "check"
   | "chevronRight"
@@ -169,6 +170,8 @@ type IconName =
 const ICONS: Record<IconName, string> = {
   alert:
     '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  apiKey:
+    '<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9.5" r="2.2"/><path d="m10.7 11.2 5.3 5.3"/><path d="m13.6 14.1 1.6-1.6"/><path d="m15.7 16.2 1.6-1.6"/>',
   arrowLeft: '<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>',
   check: '<path d="m20 6-11 11-5-5"/>',
   chevronRight: '<path d="m9 18 6-6-6-6"/>',

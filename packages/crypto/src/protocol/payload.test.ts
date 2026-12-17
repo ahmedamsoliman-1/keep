@@ -2,13 +2,19 @@ import { describe, expect, it } from "vitest";
 
 import type { CryptoProvider } from "./crypto-provider";
 import {
+  decryptApiKeyItem,
   decryptAuthenticatorItem,
+  decryptFileSecretItem,
   decryptPasswordItem,
   decryptPromptItem,
+  encryptApiKeyItem,
   encryptAuthenticatorItem,
+  encryptFileSecretItem,
   encryptPasswordItem,
   encryptPromptItem,
+  type ApiKeyAdditionalData,
   type AuthenticatorAdditionalData,
+  type FileSecretAdditionalData,
   type PasswordAdditionalData,
   type PromptAdditionalData,
 } from "./payload";
@@ -160,6 +166,120 @@ describe("prompt item encryption", () => {
       vaultKey,
       "secret",
       promptAad,
+    );
+    await expect(
+      decryptPasswordItem(provider, vaultKey, payload, aad),
+    ).rejects.toThrow();
+  });
+});
+
+describe("API-key item encryption", () => {
+  const apiKeyAad: ApiKeyAdditionalData = {
+    vaultId: "6f00f883-e40e-4415-b9fd-97ead17905f3",
+    itemId: "eeeeeeee-ffff-4aaa-8bbb-cccccccccccc",
+    encryptionVersion: 1,
+  };
+
+  it("round-trips an encrypted API-key blob", async () => {
+    const plaintext = JSON.stringify({
+      name: "Stripe production",
+      key: "sk_live_example",
+      expiresAt: "2027-01-31",
+      notes: "Rotate every 90 days",
+      tags: ["stripe", "payments"],
+    });
+    const payload = await encryptApiKeyItem(
+      provider,
+      vaultKey,
+      plaintext,
+      apiKeyAad,
+    );
+    expect(payload.ciphertext).not.toContain("sk_live_example");
+
+    await expect(
+      decryptApiKeyItem(provider, vaultKey, payload, apiKeyAad),
+    ).resolves.toBe(plaintext);
+  });
+
+  it("fails when the bound API-key item identity changes", async () => {
+    const payload = await encryptApiKeyItem(
+      provider,
+      vaultKey,
+      "secret",
+      apiKeyAad,
+    );
+    await expect(
+      decryptApiKeyItem(provider, vaultKey, payload, {
+        ...apiKeyAad,
+        itemId: "dddddddd-ffff-4aaa-8bbb-cccccccccccc",
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("does not decrypt with another item kind's AAD", async () => {
+    const payload = await encryptApiKeyItem(
+      provider,
+      vaultKey,
+      "secret",
+      apiKeyAad,
+    );
+    await expect(
+      decryptPasswordItem(provider, vaultKey, payload, aad),
+    ).rejects.toThrow();
+  });
+});
+
+describe("file-secret item encryption", () => {
+  const fileSecretAad: FileSecretAdditionalData = {
+    vaultId: "6f00f883-e40e-4415-b9fd-97ead17905f3",
+    itemId: "77777777-8888-4999-8aaa-bbbbbbbbbbbb",
+    encryptionVersion: 1,
+  };
+
+  it("round-trips an encrypted file-secret blob", async () => {
+    const plaintext = JSON.stringify({
+      name: "GCP billing service account",
+      fileName: "billing-sa.json",
+      encoding: "utf8",
+      content: '{"type":"service_account","private_key":"-----BEGIN"}',
+      notes: "Used by the nightly export job",
+      tags: ["gcp", "billing"],
+    });
+    const payload = await encryptFileSecretItem(
+      provider,
+      vaultKey,
+      plaintext,
+      fileSecretAad,
+    );
+    expect(payload.ciphertext).not.toContain("service_account");
+    expect(payload.version).toBe(1);
+
+    await expect(
+      decryptFileSecretItem(provider, vaultKey, payload, fileSecretAad),
+    ).resolves.toBe(plaintext);
+  });
+
+  it("fails when the bound file-secret item identity changes", async () => {
+    const payload = await encryptFileSecretItem(
+      provider,
+      vaultKey,
+      "secret",
+      fileSecretAad,
+    );
+    await expect(
+      decryptFileSecretItem(provider, vaultKey, payload, {
+        ...fileSecretAad,
+        itemId: "66666666-8888-4999-8aaa-bbbbbbbbbbbb",
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("does not decrypt with another item kind's AAD", async () => {
+    const payload = await encryptFileSecretItem(
+      provider,
+      vaultKey,
+      "secret",
+      fileSecretAad,
     );
     await expect(
       decryptPasswordItem(provider, vaultKey, payload, aad),

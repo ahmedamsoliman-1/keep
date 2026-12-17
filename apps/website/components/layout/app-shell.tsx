@@ -2,7 +2,9 @@ import {
   ChevronRight,
   ClipboardList,
   Download,
+  FileLock,
   FolderKanban,
+  Key,
   KeyRound,
   LayoutDashboard,
   Settings,
@@ -19,8 +21,10 @@ import { MobileNavigation } from "@/components/layout/mobile-navigation";
 import { GlobalCommandPalette } from "@/components/layout/global-command-palette";
 import { VaultQuickControl } from "@/components/vault/vault-quick-control";
 import {
+  isApiKeysEnabled,
   isAuthenticatorEnabled,
   isClipboardEnabled,
+  isFileSecretsEnabled,
   isPasswordsEnabled,
   isPromptsEnabled,
 } from "@/lib/features";
@@ -30,6 +34,12 @@ const navigation = [
   { href: "/app/projects", label: "Projects", icon: FolderKanban },
   ...(isPasswordsEnabled()
     ? [{ href: "/app/passwords", label: "Passwords", icon: KeyRound }]
+    : []),
+  ...(isApiKeysEnabled()
+    ? [{ href: "/app/api-keys", label: "API Keys", icon: Key }]
+    : []),
+  ...(isFileSecretsEnabled()
+    ? [{ href: "/app/files", label: "File Secrets", icon: FileLock }]
     : []),
   ...(isAuthenticatorEnabled()
     ? [

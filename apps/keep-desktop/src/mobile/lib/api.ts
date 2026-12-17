@@ -45,6 +45,8 @@ export const DEVICE_SCOPES = [
   "authenticator:write",
   "prompts:read",
   "prompts:write",
+  "apikeys:read",
+  "apikeys:write",
 ] as const;
 
 export type DeviceScopeName = (typeof DEVICE_SCOPES)[number];
