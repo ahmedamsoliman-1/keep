@@ -26,3 +26,8 @@
 -keep class space.aamsdn.keep.SecretArgs { *; }
 -keep class space.aamsdn.keep.TokenResult { *; }
 -keep class space.aamsdn.keep.SecretResult { *; }
+-keep class space.aamsdn.keep.SharePlugin { *; }
+-keep class space.aamsdn.keep.TextResult { *; }
+-keep class space.aamsdn.keep.BiometricPlugin { *; }
+-keep class space.aamsdn.keep.AvailableResult { *; }
+-keep class space.aamsdn.keep.AuthResult { *; }

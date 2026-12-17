@@ -48,6 +48,8 @@ export interface AppContext {
     label: string,
     options?: { clearSeconds?: number },
   ) => Promise<boolean>;
+  /** Asks for biometrics when the reveal/copy preference is enabled. */
+  requireBiometric: (reason: string) => Promise<boolean>;
   toast: (message: string, tone?: ToastTone) => void;
   openSheet: (options: SheetOptions) => Sheet;
   confirm: (options: ConfirmOptions) => Promise<boolean>;

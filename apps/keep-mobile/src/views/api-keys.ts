@@ -336,17 +336,25 @@ export function createApiKeysScreen(ctx: AppContext): Screen {
         type: "button",
         "aria-label": isRevealed ? "Hide key" : "Reveal key",
         onClick: () => {
-          isRevealed = !isRevealed;
-          if (isRevealed) revealed.add(row.dto.id);
-          else revealed.delete(row.dto.id);
-          keyValue.textContent = isRevealed
-            ? row.entry.key
-            : maskApiKey(row.entry.key);
-          reveal.replaceChildren(icon(isRevealed ? "eyeOff" : "eye"));
-          reveal.setAttribute(
-            "aria-label",
-            isRevealed ? "Hide key" : "Reveal key",
-          );
+          void (async () => {
+            if (
+              !isRevealed &&
+              !(await ctx.requireBiometric("Reveal this API key"))
+            ) {
+              return;
+            }
+            isRevealed = !isRevealed;
+            if (isRevealed) revealed.add(row.dto.id);
+            else revealed.delete(row.dto.id);
+            keyValue.textContent = isRevealed
+              ? row.entry.key
+              : maskApiKey(row.entry.key);
+            reveal.replaceChildren(icon(isRevealed ? "eyeOff" : "eye"));
+            reveal.setAttribute(
+              "aria-label",
+              isRevealed ? "Hide key" : "Reveal key",
+            );
+          })();
         },
       },
       icon(isRevealed ? "eyeOff" : "eye"),

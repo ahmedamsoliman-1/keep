@@ -1,4 +1,9 @@
 import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
+import {
+  isPermissionGranted,
+  requestPermission,
+  sendNotification,
+} from "@tauri-apps/plugin-notification";
 import { openUrl } from "@tauri-apps/plugin-opener";
 
 import type {
@@ -19,6 +24,7 @@ import {
   WEB_APP,
 } from "./lib/api";
 import { clearMatchingClipboard } from "./lib/clipboard-cleanup";
+import { authenticateBiometric, biometricAvailable } from "./lib/biometric";
 import { clear, el, focusFirst, icon, mark, trapFocus } from "./lib/dom";
 import { describeError, isNetworkError, isUnauthorized } from "./lib/errors";
 import { scopeLabel } from "./lib/format";
@@ -37,6 +43,8 @@ import {
   secureGetToken,
   secureSetToken,
 } from "./lib/secure";
+import { consumeRequestedTab, consumeSharedText } from "./lib/share";
+import { attachPullToRefresh } from "./lib/pull-to-refresh";
 import { VaultController, type VaultPhase } from "./lib/vault";
 import { createApiKeysScreen } from "./views/api-keys";
 import { createClipboardScreen } from "./views/clipboard";
@@ -853,7 +861,107 @@ export function mountMobileApp(host: HTMLElement): void {
   }
 
   async function promptUnlock(): Promise<void> {
+    if (!(await requireUnlockBiometric())) return;
     await openUnlockSheet("passphrase");
+  }
+
+  async function requireUnlockBiometric(): Promise<boolean> {
+    if (!(await prefGet<boolean>("biometricUnlock", false))) return true;
+    const status = await biometricAvailable();
+    if (!status.available) return true;
+    const ok = await authenticateBiometric();
+    if (!ok) toast("Vault unlock cancelled", "warning");
+    return ok;
+  }
+
+  async function requireBiometric(reason: string): Promise<boolean> {
+    if (!(await prefGet<boolean>("biometricReveal", false))) return true;
+    const status = await biometricAvailable();
+    if (!status.available) return true;
+    const ok = await authenticateBiometric();
+    if (!ok) toast(`${reason} cancelled`, "warning");
+    return ok;
+  }
+
+  let clipboardWatch: ReturnType<typeof setInterval> | null = null;
+  let lastNotifiedClipboardId: string | null = null;
+
+  function stopClipboardWatch(): void {
+    if (clipboardWatch) {
+      clearInterval(clipboardWatch);
+      clipboardWatch = null;
+    }
+  }
+
+  async function syncClipboardWatch(): Promise<void> {
+    if (!(await prefGet<boolean>("clipboardNotify", false))) {
+      stopClipboardWatch();
+      return;
+    }
+    if (clipboardWatch) return;
+    try {
+      const { items } = await client.clipboard.list();
+      lastNotifiedClipboardId = items[0]?.id ?? null;
+    } catch {
+      lastNotifiedClipboardId = null;
+    }
+    clipboardWatch = setInterval(() => void checkClipboardNotify(), 45_000);
+  }
+
+  async function checkClipboardNotify(): Promise<void> {
+    if (document.hidden || bootState !== "ready") return;
+    try {
+      const { items } = await client.clipboard.list();
+      const newest = items[0];
+      if (!newest) return;
+      const changed =
+        lastNotifiedClipboardId !== null &&
+        newest.id !== lastNotifiedClipboardId;
+      if (
+        changed &&
+        newest.originClient !== "android" &&
+        (await isPermissionGranted())
+      ) {
+        sendNotification({
+          title: "New item in Keep",
+          body: "Open Keep to view it.",
+        });
+      }
+      lastNotifiedClipboardId = newest.id;
+    } catch {
+      // Notifications are best-effort and content-free.
+    }
+  }
+
+  async function enableNotifications(): Promise<boolean> {
+    if (await isPermissionGranted()) return true;
+    return (await requestPermission()) === "granted";
+  }
+
+  function prefToggle(
+    key: string,
+    onChange?: (on: boolean) => Promise<boolean> | boolean,
+  ): HTMLInputElement {
+    const input = el("input", {
+      type: "checkbox",
+      "aria-label": key,
+    }) as HTMLInputElement;
+    void prefGet<boolean>(key, false).then((value) => {
+      input.checked = value;
+    });
+    input.addEventListener("change", () => {
+      void (async () => {
+        const on = input.checked;
+        await prefSet(key, on);
+        if (!onChange) return;
+        const allowed = await onChange(on);
+        if (!allowed) {
+          input.checked = !on;
+          await prefSet(key, !on);
+        }
+      })();
+    });
+    return input;
   }
 
   // --- auth --------------------------------------------------------------
@@ -962,11 +1070,105 @@ export function mountMobileApp(host: HTMLElement): void {
           vault.setAutoLock(vault.snapshot().autoLockMinutes);
         }
         if (vault.phase === "locked") {
-          await vault.trySilentUnlock();
+          const biometricUnlock = await prefGet<boolean>(
+            "biometricUnlock",
+            false,
+          );
+          if (!biometricUnlock) await vault.trySilentUnlock();
         }
       }
     }
     showApp();
+    void consumeNativeIntent();
+    void syncClipboardWatch();
+  }
+
+  function openSharedSheet(text: string): void {
+    const area = el("textarea", {
+      class: "km-input km-textarea",
+      rows: 4,
+      "aria-label": "Shared text",
+    }) as HTMLTextAreaElement;
+    area.value = text;
+    const errorBox = el("p", {
+      class: "km-form-error",
+      role: "alert",
+      hidden: true,
+    });
+    const formId = `km-share-${crypto.randomUUID()}`;
+    const submit = el("button", {
+      class: "km-btn km-btn--primary km-btn--wide",
+      type: "submit",
+      text: "Send to Keep",
+    }) as HTMLButtonElement;
+    submit.setAttribute("form", formId);
+    const form = el(
+      "form",
+      {
+        class: "km-form",
+        id: formId,
+        novalidate: true,
+        onSubmit: (event: Event) => {
+          event.preventDefault();
+          void (async () => {
+            const content = area.value.trim();
+            if (!content) return;
+            submit.disabled = true;
+            errorBox.hidden = true;
+            try {
+              await client.clipboard.create({
+                content,
+                originClient: "android",
+                persistenceMode: "temporary",
+              });
+              toast("Sent to Keep", "success");
+              sheet.close();
+            } catch (caught) {
+              errorBox.textContent = describeError(
+                caught,
+                "The shared text could not be sent.",
+              );
+              errorBox.hidden = false;
+              if (isUnauthorized(caught)) void recoverAuth();
+              else if (isNetworkError(caught)) setOffline(true);
+            } finally {
+              submit.disabled = false;
+            }
+          })();
+        },
+      },
+      el("p", {
+        class: "km-home-note",
+        text: "Shared from another app. Nothing is sent until you tap Send to Keep.",
+      }),
+      area,
+      errorBox,
+    );
+    const sheet = openSheet({
+      title: "Shared to Keep",
+      body: form,
+      footer: el(
+        "div",
+        { class: "km-sheet-actions" },
+        ghostButton("Cancel", () => sheet.close()),
+        submit,
+      ),
+    });
+  }
+
+  async function consumeNativeIntent(): Promise<void> {
+    if (bootState !== "ready") return;
+    try {
+      const requestedTab = await consumeRequestedTab();
+      if (requestedTab === "clipboard") activateTab("clipboard");
+      const shared = await consumeSharedText();
+      if (shared) {
+        activateTab("clipboard");
+        openSharedSheet(shared);
+      }
+    } catch {
+      // Sharing is best-effort; a missing native channel must not break boot.
+    }
   }
 
   function showSplash(message: string): void {
@@ -1420,6 +1622,62 @@ export function mountMobileApp(host: HTMLElement): void {
                 : "Off. Unlock with your passphrase or recovery key.",
               quickButton,
             ),
+            settingsCard(
+              "lock",
+              "Biometric unlock",
+              "Ask for a fingerprint, face or device PIN before unlocking the vault.",
+              prefToggle("biometricUnlock", async (on) => {
+                if (!on) return true;
+                const status = await biometricAvailable();
+                if (!status.available) {
+                  toast(
+                    status.reason ??
+                      "Biometrics are unavailable on this phone.",
+                    "warning",
+                  );
+                  return false;
+                }
+                return true;
+              }),
+            ),
+            settingsCard(
+              "eye",
+              "Confirm before copying",
+              "Ask for biometrics before revealing or copying passwords and API keys.",
+              prefToggle("biometricReveal", async (on) => {
+                if (!on) return true;
+                const status = await biometricAvailable();
+                if (!status.available) {
+                  toast(
+                    status.reason ??
+                      "Biometrics are unavailable on this phone.",
+                    "warning",
+                  );
+                  return false;
+                }
+                return true;
+              }),
+            ),
+            settingsCard(
+              "clipboard",
+              "Clipboard notifications",
+              "Show a content-free notice when a new item arrives while Keep is open.",
+              prefToggle("clipboardNotify", async (on) => {
+                if (!on) {
+                  stopClipboardWatch();
+                  return true;
+                }
+                if (!(await enableNotifications())) {
+                  toast(
+                    "Notifications are blocked in Android settings.",
+                    "warning",
+                  );
+                  return false;
+                }
+                await syncClipboardWatch();
+                return true;
+              }),
+            ),
             vaultCard(ctx, vault.vaultId),
             el("button", {
               class: "km-btn km-btn--ghost",
@@ -1575,7 +1833,14 @@ export function mountMobileApp(host: HTMLElement): void {
     vault,
     isActive: (tab) => bootState === "ready" && activeTab === tab,
     navigate: (tab) => activateTab(tab),
-    copy,
+    copy: (text, label, options) => {
+      const sensitiveTab = activeTab === "passwords" || activeTab === "apiKeys";
+      if (!sensitiveTab) return copy(text, label, options);
+      return requireBiometric(`Copy ${label}`).then((ok) =>
+        ok ? copy(text, label, options) : false,
+      );
+    },
+    requireBiometric,
     toast,
     openSheet,
     confirm,
@@ -1606,6 +1871,14 @@ export function mountMobileApp(host: HTMLElement): void {
     screen.root.hidden = true;
     screenSlot.append(screen.root);
   }
+
+  attachPullToRefresh(screenSlot, () => {
+    if (bootState !== "ready") return;
+    const screen = screensByTab[activeTab];
+    if (!screen) return;
+    screen.show();
+    toast("Refreshing…");
+  });
 
   function activateTab(tab: Tab, focus = true): void {
     activeTab = tab;
@@ -1695,6 +1968,7 @@ export function mountMobileApp(host: HTMLElement): void {
   let hiddenAt: number | null = null;
   window.addEventListener("pagehide", () => {
     cancelClipboardTimer();
+    stopClipboardWatch();
     // WebView teardown cannot wait for a native clipboard read, so drop the
     // plaintext reference immediately and make one best-effort cleanup call.
     void clearCopiedClipboard();
@@ -1710,6 +1984,7 @@ export function mountMobileApp(host: HTMLElement): void {
     }
     hiddenAt = null;
     touch();
+    void consumeNativeIntent();
   });
 
   void boot();

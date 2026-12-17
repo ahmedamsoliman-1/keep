@@ -39,22 +39,24 @@ shared set of contracts and domain rules across every client.
 
 ## Platform status
 
-| Surface                | Secrets                                                    | Passwords & Authenticator                      | Prompts & Clipboard                                                                 | Distribution                                         |
-| ---------------------- | ---------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| Web                    | Projects, environments, encrypted variables, import/export | Passwords P0a; authenticator A0 (feature flag) | Prompts (feature flag); clipboard history, manual send, live updates                | Hosted application                                   |
-| VS Code                | Device sign-in, pull/push `.env`, encrypted vault unlock   | Passwords browse, reveal and copy              | Send selection, browse and insert clipboard history                                 | VS Code Marketplace                                  |
-| macOS                  | —                                                          | —                                              | Automatic send, likely-secret filtering, history and tap-to-copy                    | Download page / GitHub Release                       |
-| Android & Samsung      | Browse/unlock, variables, dotenv import                    | Unlock, search, add, edit, delete, copy        | Prompts & API Keys CRUD/search/copy; clipboard manual send, history and tap-to-copy | Signed direct-download APK beta (`apps/keep-mobile`) |
-| Windows                | —                                                          | —                                              | Shared desktop companion implemented; signing and release hardening remain          | Release gate closed                                  |
-| Wear OS / Galaxy Watch | —                                                          | —                                              | Planned glance-and-action companion                                                 | Future phase                                         |
-| iPhone / iPad          | —                                                          | —                                              | Planned share-driven companion                                                      | Future phase                                         |
+| Surface                | Secrets                                                    | Passwords & Authenticator                      | Prompts & Clipboard                                                                 | Distribution                                                                                                |
+| ---------------------- | ---------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Web                    | Projects, environments, encrypted variables, import/export | Passwords P0a; authenticator A0 (feature flag) | Prompts (feature flag); clipboard history, manual send, live updates                | Hosted application                                                                                          |
+| VS Code                | Device sign-in, pull/push `.env`, encrypted vault unlock   | Passwords browse, reveal and copy              | Send selection, browse and insert clipboard history                                 | VS Code Marketplace                                                                                         |
+| macOS                  | —                                                          | —                                              | Automatic send, likely-secret filtering, history and tap-to-copy                    | Download page / GitHub Release                                                                              |
+| Android & Samsung      | Browse/unlock, variables, dotenv import                    | Unlock, search, add, edit, delete, copy        | Prompts & API Keys CRUD/search/copy; clipboard manual send, history and tap-to-copy | Signed direct-download APK beta (`apps/keep-mobile`); Sharesheet, biometrics, notifications, Quick Settings |
+| Windows                | —                                                          | —                                              | Shared desktop companion implemented; signing and release hardening remain          | Release gate closed                                                                                         |
+| Wear OS / Galaxy Watch | —                                                          | —                                              | Planned glance-and-action companion                                                 | Future phase                                                                                                |
+| iPhone / iPad          | —                                                          | —                                              | Planned share-driven companion                                                      | Future phase                                                                                                |
 
 Android does not silently monitor the clipboard in the background. Its current
-beta deliberately uses explicit manual sending. Passwords, authenticator codes
-and prompts share the zero-knowledge vault: the unwrapped key lives in memory
-only, with an optional Keystore-backed quick unlock. Sharesheet support,
-notifications, biometrics, DeX polish, and supported Samsung integrations are
-future enhancements.
+beta deliberately uses explicit manual sending and a Share-sheet hand-off that
+waits for an explicit "Send to Keep". Passwords, authenticator codes and prompts
+share the zero-knowledge vault: the unwrapped key lives in memory only, with an
+optional Keystore-backed quick unlock and optional biometric confirmation.
+Content-free notifications, a Quick Settings shortcut, edge-to-edge layout and
+DeX/tablet breakpoints ship in the mobile app; iOS/iPadOS remains a future
+enhancement.
 
 ## Repository map
 

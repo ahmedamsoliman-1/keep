@@ -279,10 +279,12 @@ export default async function DownloadPage() {
                 Follow signed releases on GitHub
               </a>
               <p className="text-xs leading-5 text-white/45">
-                Android limits background clipboard access. Passwords, codes and
-                prompts stay end-to-end encrypted on the device. This beta uses
-                manual sending; Share Sheet, biometrics, notifications, and
-                deeper Samsung integration are planned for later updates.
+                Android limits background clipboard access. Passwords, keys,
+                codes and prompts stay end-to-end encrypted on the device. Share
+                text into Keep from any app, turn on biometric unlock and
+                content-free notifications, and add the Quick Settings shortcut.
+                Clipboard capture stays explicit — Keep never reads the
+                clipboard in the background.
               </p>
             </div>
           </article>

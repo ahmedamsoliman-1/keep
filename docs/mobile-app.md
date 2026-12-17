@@ -84,33 +84,35 @@ gates, a smaller desktop bundle, no `isMobile` branching, and honest store
 metadata. The extraction is mechanical (no behavior change) and can be one
 commit, mirroring the Envault → Keep step-0 discipline.
 
-### M2 — Feature parity with the website
+### M2 — Feature parity with the website (shipped 2026-12-17)
 
-Priority order (highest user value first):
+Delivered against the existing BFF routes only:
 
-1. **Devices & sessions**: list device sessions with name, last used, scopes;
-   revoke from the phone; sign-out already removes the wrapped key.
-2. **Vault management**: vault status, recovery-key view behind a strong gate
-   (vault unlocked + biometric), auto-lock and rotation settings.
-3. **Account security**: MFA status + code re-verification, passkey list,
-   email verification state; editing display name (profile).
-4. **Overview-lite home**: counts for passwords/keys/codes/prompts, "expiring
-   soon" and "expired" API keys, recent clipboard, quick actions. (This is
-   also the natural place for rotation reminders later — AK1.)
-5. **Secrets completion**: environment create/rename, variable add/edit in
-   place (today the phone can import and browse but editing is thinner than
-   the web).
+1. **Overview-lite home**: counts for passwords, API keys, codes, prompts and
+   projects, API-key expiry buckets, recent clipboard and quick actions.
+2. **Devices & sessions**: list sessions (name, last used, scopes) and revoke
+   from the phone, with local sign-out when the current session is revoked.
+3. **Account**: display-name editing, MFA status/enable/disable, and an honest
+   passkey pointer (WebAuthn is web-only).
+4. **Vault**: status, auto-lock/quick-unlock controls, and a recovery-key
+   pointer to the web app (no server endpoint exposes the key).
+5. **Secrets completion** remains the open item: project/environment creation
+   and in-place variable editing are still web-first; the phone continues to
+   browse, import and export.
 
-Everything reuses the existing BFF routes through `client.*`; no new backend.
+### M3 — Platform maturity (shipped 2026-12-17)
 
-### M3 — Platform maturity (existing release gates, now for the real app)
-
-- Biometric gate (BiometricPrompt) before vault unlock/quick unlock and before
-  reveal/copy of keys and passwords.
-- Sharesheet target (share-into-Keep → clipboard item or new prompt/note).
-- Content-free notifications for received clipboard items.
-- Pull-to-refresh, Android 16 edge-to-edge polish, Samsung DeX/tablet layout
-  pass, Quick Settings tile (manual capture toggle).
+- Biometric gate (BiometricPrompt, with device-credential fallback) for unlock
+  and, optionally, reveal/copy — off by default.
+- Sharesheet target (`ACTION_SEND` text) that opens an explicit send sheet;
+  never auto-sends.
+- Content-free clipboard notifications while the app is open, plus a settings
+  toggle and runtime permission.
+- Pull-to-refresh helpers, edge-to-edge system bars with safe-area padding,
+  DeX/tablet breakpoints, and a Quick Settings tile that opens the Clipboard
+  tab.
+- Device QA (biometrics, sharesheet, notifications, tile, DeX) still needs a
+  physical device or emulator; the code is written but not device-verified.
 
 ### M4 — Later
 

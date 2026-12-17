@@ -2385,7 +2385,50 @@ html.mobile body {
   overflow-wrap: anywhere;
 }
 
+.km-screen-slot.is-pulling::before {
+  content: "Pull to refresh";
+  position: sticky;
+  top: 0;
+  display: block;
+  padding: 6px 0;
+  color: var(--km-muted);
+  font-size: 11px;
+  text-align: center;
+}
+
 /* --- larger phones and tablets ----------------------------------------- */
+
+@media (min-width: 700px) {
+  .km-main,
+  .km-screen {
+    max-width: 760px;
+    margin-inline: auto;
+  }
+
+  .km-home-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .km-tabbar {
+    border-radius: 18px 18px 0 0;
+  }
+}
+
+@media (min-width: 960px) {
+  .km-main,
+  .km-screen {
+    max-width: 960px;
+  }
+
+  .km-home-content {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    align-items: start;
+  }
+
+  .km-home-grid {
+    grid-column: 1 / -1;
+  }
+}
 
 @media (min-width: 560px) {
   .km-main {

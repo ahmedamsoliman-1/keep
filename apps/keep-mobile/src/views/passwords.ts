@@ -271,10 +271,15 @@ export function createPasswordsScreen(ctx: AppContext): Screen {
           type: "button",
           "aria-label": `Show ${label}`,
           onClick: () => {
-            const shown = text.dataset.shown === "true";
-            text.dataset.shown = shown ? "false" : "true";
-            text.textContent = shown ? "••••••••••••" : value;
-            toggle.replaceChildren(icon(shown ? "eye" : "eyeOff"));
+            void (async () => {
+              const shown = text.dataset.shown === "true";
+              if (!shown && !(await ctx.requireBiometric(`Reveal ${label}`))) {
+                return;
+              }
+              text.dataset.shown = shown ? "false" : "true";
+              text.textContent = shown ? "••••••••••••" : value;
+              toggle.replaceChildren(icon(shown ? "eye" : "eyeOff"));
+            })();
           },
         },
         icon("eye"),
