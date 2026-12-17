@@ -37,6 +37,7 @@ const CODE_MESSAGES: Record<string, string> = {
   PASSWORDS_DISABLED: "Keep Passwords is not enabled on this server.",
   PROMPTS_DISABLED: "Keep Prompts is not enabled on this server.",
   AUTHENTICATOR_DISABLED: "Keep Authenticator is not enabled on this server.",
+  API_KEYS_DISABLED: "Keep API Keys is not enabled on this server.",
   CLIPBOARD_DISABLED: "Keep Clipboard is not enabled on this server.",
   PASSWORD_VERSION_CONFLICT:
     "This password changed on another device. Refresh and try again.",
@@ -44,9 +45,12 @@ const CODE_MESSAGES: Record<string, string> = {
     "This prompt changed on another device. Refresh and try again.",
   AUTHENTICATOR_VERSION_CONFLICT:
     "This account changed on another device. Refresh and try again.",
+  API_KEY_VERSION_CONFLICT:
+    "This API key changed on another device. Refresh and try again.",
   PASSWORD_ITEM_NOT_FOUND: "That password no longer exists.",
   PROMPT_ITEM_NOT_FOUND: "That prompt no longer exists.",
   AUTHENTICATOR_ITEM_NOT_FOUND: "That authenticator account no longer exists.",
+  API_KEY_ITEM_NOT_FOUND: "That API key no longer exists.",
   CLIPBOARD_ITEM_NOT_FOUND: "That clipboard item is no longer available.",
   CLIPBOARD_PAYLOAD_TOO_LARGE:
     "That text is larger than Keep Clipboard accepts.",

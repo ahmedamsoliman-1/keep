@@ -2,7 +2,9 @@
 
 import {
   ClipboardList,
+  FileLock,
   FolderKanban,
+  Key,
   KeyRound,
   LayoutDashboard,
   Menu,
@@ -21,8 +23,10 @@ import { LogoutButton } from "@/components/auth/logout-button";
 import { KeepLogo } from "@/components/brand/keep-logo";
 import { VaultQuickControl } from "@/components/vault/vault-quick-control";
 import {
+  isApiKeysEnabled,
   isAuthenticatorEnabled,
   isClipboardEnabled,
+  isFileSecretsEnabled,
   isPasswordsEnabled,
   isPromptsEnabled,
 } from "@/lib/features";
@@ -32,6 +36,12 @@ const links = [
   { href: "/app/projects", label: "Projects", icon: FolderKanban },
   ...(isPasswordsEnabled()
     ? [{ href: "/app/passwords", label: "Passwords", icon: KeyRound }]
+    : []),
+  ...(isApiKeysEnabled()
+    ? [{ href: "/app/api-keys", label: "API Keys", icon: Key }]
+    : []),
+  ...(isFileSecretsEnabled()
+    ? [{ href: "/app/files", label: "File Secrets", icon: FileLock }]
     : []),
   ...(isAuthenticatorEnabled()
     ? [

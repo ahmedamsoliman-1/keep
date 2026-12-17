@@ -38,6 +38,7 @@ import {
   secureSetToken,
 } from "./lib/secure";
 import { VaultController, type VaultPhase } from "./lib/vault";
+import { createApiKeysScreen } from "./views/api-keys";
 import { createClipboardScreen } from "./views/clipboard";
 import { createCodesScreen } from "./views/codes";
 import { createPasswordsScreen } from "./views/passwords";
@@ -71,6 +72,12 @@ const TAB_CONFIG: Array<{
     label: "Passwords",
     icon: "key",
     addLabel: "Add password",
+  },
+  {
+    tab: "apiKeys",
+    label: "Keys",
+    icon: "apiKey",
+    addLabel: "Add API key",
   },
   {
     tab: "codes",
@@ -1553,6 +1560,7 @@ export function mountMobileApp(host: HTMLElement): void {
 
   const screensByTab: Partial<Record<Tab, Screen>> = {
     passwords: createPasswordsScreen(ctx),
+    apiKeys: createApiKeysScreen(ctx),
     codes: createCodesScreen(ctx),
     prompts: createPromptsScreen(ctx),
     projects: createProjectsScreen(ctx),

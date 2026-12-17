@@ -238,6 +238,76 @@ export async function decryptAuthenticatorItem(
   return decoder.decode(plaintext);
 }
 
+export interface ApiKeyAdditionalData {
+  vaultId: string;
+  itemId: string;
+  encryptionVersion: number;
+}
+
+function encodeApiKeyAdditionalData(data: ApiKeyAdditionalData) {
+  // A whole API-key item (name, key, expiry, notes, tags) is encrypted as one
+  // opaque blob. AAD binds it to its vault + item identity under a fresh
+  // "keep:apikey" label so key ciphertexts cannot be replayed as another kind.
+  return encoder.encode(
+    [
+      "keep",
+      "apikey",
+      "v1",
+      data.vaultId,
+      data.itemId,
+      String(data.encryptionVersion),
+    ].join(":"),
+  );
+}
+
+export async function encryptApiKeyItem(
+  provider: CryptoProvider,
+  vaultKey: Uint8Array,
+  plaintext: string,
+  additionalData: ApiKeyAdditionalData,
+): Promise<EncryptedPayloadV1> {
+  const key = await importVaultKey(provider, vaultKey);
+  const iv = provider.getRandomValues(new Uint8Array(12));
+  const ciphertext = await provider.subtle.encrypt(
+    {
+      name: "AES-GCM",
+      iv: toArrayBuffer(iv),
+      additionalData: toArrayBuffer(encodeApiKeyAdditionalData(additionalData)),
+      tagLength: 128,
+    },
+    key,
+    toArrayBuffer(encoder.encode(plaintext)),
+  );
+
+  return {
+    version: 1,
+    algorithm: "AES-GCM",
+    ciphertext: bytesToBase64Url(new Uint8Array(ciphertext)),
+    iv: bytesToBase64Url(iv),
+    additionalDataVersion: 1,
+  };
+}
+
+export async function decryptApiKeyItem(
+  provider: CryptoProvider,
+  vaultKey: Uint8Array,
+  payload: EncryptedPayloadV1,
+  additionalData: ApiKeyAdditionalData,
+): Promise<string> {
+  const key = await importVaultKey(provider, vaultKey);
+  const plaintext = await provider.subtle.decrypt(
+    {
+      name: "AES-GCM",
+      iv: toArrayBuffer(base64UrlToBytes(payload.iv)),
+      additionalData: toArrayBuffer(encodeApiKeyAdditionalData(additionalData)),
+      tagLength: 128,
+    },
+    key,
+    toArrayBuffer(base64UrlToBytes(payload.ciphertext)),
+  );
+  return decoder.decode(plaintext);
+}
+
 export interface PromptAdditionalData {
   vaultId: string;
   itemId: string;
@@ -301,6 +371,81 @@ export async function decryptPromptItem(
       name: "AES-GCM",
       iv: toArrayBuffer(base64UrlToBytes(payload.iv)),
       additionalData: toArrayBuffer(encodePromptAdditionalData(additionalData)),
+      tagLength: 128,
+    },
+    key,
+    toArrayBuffer(base64UrlToBytes(payload.ciphertext)),
+  );
+  return decoder.decode(plaintext);
+}
+
+export interface FileSecretAdditionalData {
+  vaultId: string;
+  itemId: string;
+  encryptionVersion: number;
+}
+
+function encodeFileSecretAdditionalData(data: FileSecretAdditionalData) {
+  // A whole file-secret item (name, file name, arbitrary content, encoding
+  // hint, notes, tags) is encrypted as one opaque blob. AAD binds it to its
+  // vault + item identity under a fresh "keep:filesecret" label so file
+  // ciphertexts cannot be replayed as a password, prompt or API-key item.
+  return encoder.encode(
+    [
+      "keep",
+      "filesecret",
+      "v1",
+      data.vaultId,
+      data.itemId,
+      String(data.encryptionVersion),
+    ].join(":"),
+  );
+}
+
+export async function encryptFileSecretItem(
+  provider: CryptoProvider,
+  vaultKey: Uint8Array,
+  plaintext: string,
+  additionalData: FileSecretAdditionalData,
+): Promise<EncryptedPayloadV1> {
+  const key = await importVaultKey(provider, vaultKey);
+  const iv = provider.getRandomValues(new Uint8Array(12));
+  const ciphertext = await provider.subtle.encrypt(
+    {
+      name: "AES-GCM",
+      iv: toArrayBuffer(iv),
+      additionalData: toArrayBuffer(
+        encodeFileSecretAdditionalData(additionalData),
+      ),
+      tagLength: 128,
+    },
+    key,
+    toArrayBuffer(encoder.encode(plaintext)),
+  );
+
+  return {
+    version: 1,
+    algorithm: "AES-GCM",
+    ciphertext: bytesToBase64Url(new Uint8Array(ciphertext)),
+    iv: bytesToBase64Url(iv),
+    additionalDataVersion: 1,
+  };
+}
+
+export async function decryptFileSecretItem(
+  provider: CryptoProvider,
+  vaultKey: Uint8Array,
+  payload: EncryptedPayloadV1,
+  additionalData: FileSecretAdditionalData,
+): Promise<string> {
+  const key = await importVaultKey(provider, vaultKey);
+  const plaintext = await provider.subtle.decrypt(
+    {
+      name: "AES-GCM",
+      iv: toArrayBuffer(base64UrlToBytes(payload.iv)),
+      additionalData: toArrayBuffer(
+        encodeFileSecretAdditionalData(additionalData),
+      ),
       tagLength: 128,
     },
     key,

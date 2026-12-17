@@ -1,8 +1,8 @@
 # Keep Platform Wiki
 
 Keep is a secure developer platform for encrypted environment secrets, personal
-passwords, authenticator codes, reusable prompts, and cross-device clipboard
-synchronization. Every client shares the same identity, device-authorization
+passwords, authenticator codes, reusable prompts, API keys, and cross-device
+clipboard synchronization. Every client shares the same identity, device-authorization
 flow, versioned API, contracts, and domain rules.
 
 ## What Keep includes
@@ -20,6 +20,13 @@ flow, versioned API, contracts, and domain rules.
 - **Keep Prompts:** a personal library of reusable prompts, encrypted whole on
   the client with the vault key. Save, edit, tag, search, and copy prompts from
   a feature-flagged web section. See [prompts.md](prompts.md).
+- **Keep API Keys:** an encrypted register of service API keys with optional
+  expiry dates, notes and tags. Feature-flagged web section plus an Android
+  tab. See [api-keys.md](api-keys.md).
+- **Keep File Secrets:** an encrypted store for arbitrary secret files —
+  service-account JSON, certificates, keystores — encrypted whole on the client
+  with the vault key; text stays readable, binary downloads byte-for-byte.
+  Feature-flagged web section. See [file-secrets.md](file-secrets.md).
 - **Keep Clipboard:** short-lived text history and synchronization across the
   web, VS Code, macOS, Windows, and Android/Samsung.
 - **Native clients:** a shared Tauri application for desktop and Android, with

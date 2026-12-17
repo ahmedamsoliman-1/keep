@@ -1,7 +1,9 @@
 "use client";
 
 import {
+  FileLock,
   FolderKanban,
+  Key,
   LayoutDashboard,
   Search,
   Settings,
@@ -25,6 +27,19 @@ const commands = [
     keywords: "projects environments variables",
     href: "/app/projects",
     icon: FolderKanban,
+  },
+  {
+    label: "Open API keys",
+    keywords: "api keys tokens secrets rotation expiry",
+    href: "/app/api-keys",
+    icon: Key,
+  },
+  {
+    label: "Open file secrets",
+    keywords:
+      "files service account json certificate keystore pem p12 blob upload",
+    href: "/app/files",
+    icon: FileLock,
   },
   {
     label: "Open security settings",

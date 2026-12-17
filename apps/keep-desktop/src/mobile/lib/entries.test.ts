@@ -1,16 +1,24 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  decryptApiKeyEntry,
   decryptAuthenticatorEntry,
   decryptPasswordEntry,
   decryptPromptEntry,
+  encryptApiKeyEntry,
   encryptAuthenticatorEntry,
   encryptPasswordEntry,
   encryptPromptEntry,
+  emptyApiKeyEntry,
   emptyAuthenticatorEntry,
   emptyPasswordEntry,
   emptyPromptEntry,
+  expiryStatus,
+  formatExpiry,
   generatePassword,
+  maskApiKey,
+  normalizeApiKeyEntry,
+  normalizeExpiryDate,
   normalizePasswordEntry,
 } from "./entries";
 
@@ -147,6 +155,59 @@ describe("client-side item encryption", () => {
       tags: ["one", "two"],
       favorite: false,
     });
+  });
+
+  it("round-trips an API-key entry with its expiry date", async () => {
+    const key = vaultKey();
+    const entry = {
+      ...emptyApiKeyEntry(),
+      name: "Stripe production",
+      key: "sk_live_example",
+      expiresAt: "2027-06-30",
+      notes: "Rotate every 90 days",
+      tags: ["stripe", "payments"],
+    };
+    const encrypted = await encryptApiKeyEntry(key, VAULT_ID, ITEM_ID, entry);
+    const decrypted = await decryptApiKeyEntry(key, {
+      id: ITEM_ID,
+      vaultId: VAULT_ID,
+      version: 0,
+      encryptedData: encrypted.encryptedData,
+      encryptionIv: encrypted.encryptionIv,
+      encryptionVersion: 1,
+      createdAt: new Date(0).toISOString(),
+      updatedAt: new Date(0).toISOString(),
+    });
+    expect(decrypted).toEqual(entry);
+    key.fill(0);
+  });
+
+  it("normalizes API-key entries and derives expiry status", () => {
+    expect(
+      normalizeApiKeyEntry({
+        name: "OpenAI",
+        key: "sk-demo",
+        expiresAt: "2027-01-01",
+        tags: ["ai", 3],
+        favorite: true,
+      }),
+    ).toEqual({
+      name: "OpenAI",
+      key: "sk-demo",
+      expiresAt: "2027-01-01",
+      notes: "",
+      tags: ["ai"],
+    });
+    expect(normalizeExpiryDate("2027-13-40")).toBeNull();
+    expect(normalizeExpiryDate("not-a-date")).toBeNull();
+
+    expect(expiryStatus(null)).toBe("none");
+    expect(expiryStatus("1999-01-01")).toBe("expired");
+    expect(maskApiKey("sk_live_abcdefgh12345678")).toBe(
+      "sk_l••••••••••••••••5678",
+    );
+    expect(maskApiKey("")).toBe("—");
+    expect(formatExpiry(null)).toBe("No expiry");
   });
 
   it("generates long random passwords with every character class", () => {

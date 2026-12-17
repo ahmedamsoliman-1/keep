@@ -1,0 +1,141 @@
+# Mobile app plan — "Keep for Android" as a proper app
+
+This document is the rethink of the mobile app: where it is, why it can feel
+like a clipboard-only tool, and how we make it a fully usable mobile client for
+everything the website can do — without forking the product into a mess.
+
+## 1. Where the Android app actually is
+
+The current APK (v0.2.0) is **not** clipboard-only, even though it is branded
+that way. `apps/keep-desktop/src/mobile` ships a full companion:
+
+| Area                | Web                             | Android today                                                                                                               |
+| ------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Passwords           | ✔ add/edit/delete/copy/search   | ✔ same (vault-unlocked CRUD)                                                                                                |
+| Authenticator codes | ✔ local TOTP generation         | ✔ same                                                                                                                      |
+| Prompts             | ✔ CRUD/search/copy              | ✔ same                                                                                                                      |
+| API Keys            | ✔ (new, feature-flagged)        | ✔ (new, same release)                                                                                                       |
+| Secrets (projects)  | ✔ full CRUD + import/export     | ✔ browse/unlock, variables, dotenv import                                                                                   |
+| Clipboard           | ✔ history, manual send          | ✔ manual send, history, tap-to-copy                                                                                         |
+| Overview dashboard  | ✔                               | ✖ (no home screen with counts/shortcuts)                                                                                    |
+| Profile & account   | ✔                               | ✖ (no profile edit, display name)                                                                                           |
+| Settings            | ✔ MFA, passkeys, devices, vault | ◖ partial (theme, auto-lock, quick unlock, scopes) — no device list/revoke, no MFA/passkey management, no recovery-key view |
+| Device sessions     | ✔ list + revoke                 | ✖ (only "this session" info)                                                                                                |
+| Vault management    | ✔ settings, recovery key        | ✖ (unlock only)                                                                                                             |
+
+The vault key is memory-only with optional Keystore-backed quick unlock; the
+pairing uses the shared device-authorization flow with 14 vault scopes.
+
+## 2. Why it can feel like a clipboard-only app
+
+1. **The product is named "Keep Clipboard"** (`tauri.conf.json` productName,
+   identifier `space.aamsdn.keep-clipboard`, connect-screen copy, store
+   listing). The branding never caught up with v0.2.0's scope.
+2. **One Tauri app carries three platforms.** `src/main.ts` branches on
+   `platform === "android"` and mounts the real app into `#mobile-root`, while
+   macOS/Windows keep the small clipboard popover. Releases, versioning,
+   naming and release notes are shared, so the Android story is invisible.
+3. **Old installs** that paired before v0.2.0 keep clipboard-only scopes until
+   they reconnect; the app gates vault tabs behind that, which reads as
+   "this app is for clipboard".
+
+## 3. Decision — one mobile app, two distributions
+
+**Do not build two mobile apps.** A "Keep" vault app plus a separate
+"Keep Clipboard" app would mean two pairings, two sessions, two auto-lock
+surfaces, and a confusing first-run choice. Clipboard is a capability of the
+one account, not a second product on the phone.
+
+Recommended shape:
+
+- **Keep (Android app)** — the full mobile client: vault, Passwords, API Keys,
+  Authenticator, Prompts, Secrets, Clipboard, Settings. One pairing, one
+  session, one vault unlock.
+- **Keep Clipboard (macOS/Windows menu-bar app)** — stays a deliberately small
+  companion, exactly as scoped in Phase 15b.
+
+"Two apps if needed" resolves to: **two native distributions, one mobile app.**
+
+## 4. Phased plan
+
+### M0 — Shipped in this change
+
+- API Keys tab on Android (search, expiry filter, reveal/copy with
+  auto-clear, CRUD) matching the new web workspace.
+- Device scopes grow to 14 (`apikeys:read/write`); paired devices are prompted
+  to reconnect for the new scopes.
+
+### M1 — Product split and rename (the identity fix)
+
+1. Extract the mobile client into `apps/keep-mobile`:
+   - its own Vite entry, `tauri.conf.json` (productName **Keep**, identifier
+     `space.aamsdn.keep`, version restarted from the split), capabilities,
+     Android project, and release workflow;
+   - moves `src/mobile/**` plus the secure-session Rust commands it needs;
+   - `apps/keep-desktop` becomes desktop-only (popover, tray, autostart) and
+     loses the platform branch in `main.ts`.
+2. Share what is shared: `@keephq/api-client`, `@keephq/crypto`,
+   `@keephq/domain`, `@keephq/dotenv` stay the only cross-app code; both apps
+   keep their thin platform glue.
+3. Update the website download page and pairing copy ("Approve **Keep for
+   Android**", not "Keep Clipboard").
+
+Why extract rather than rename in place: independent versioning and release
+gates, a smaller desktop bundle, no `isMobile` branching, and honest store
+metadata. The extraction is mechanical (no behavior change) and can be one
+commit, mirroring the Envault → Keep step-0 discipline.
+
+### M2 — Feature parity with the website
+
+Priority order (highest user value first):
+
+1. **Devices & sessions**: list device sessions with name, last used, scopes;
+   revoke from the phone; sign-out already removes the wrapped key.
+2. **Vault management**: vault status, recovery-key view behind a strong gate
+   (vault unlocked + biometric), auto-lock and rotation settings.
+3. **Account security**: MFA status + code re-verification, passkey list,
+   email verification state; editing display name (profile).
+4. **Overview-lite home**: counts for passwords/keys/codes/prompts, "expiring
+   soon" and "expired" API keys, recent clipboard, quick actions. (This is
+   also the natural place for rotation reminders later — AK1.)
+5. **Secrets completion**: environment create/rename, variable add/edit in
+   place (today the phone can import and browse but editing is thinner than
+   the web).
+
+Everything reuses the existing BFF routes through `client.*`; no new backend.
+
+### M3 — Platform maturity (existing release gates, now for the real app)
+
+- Biometric gate (BiometricPrompt) before vault unlock/quick unlock and before
+  reveal/copy of keys and passwords.
+- Sharesheet target (share-into-Keep → clipboard item or new prompt/note).
+- Content-free notifications for received clipboard items.
+- Pull-to-refresh, Android 16 edge-to-edge polish, Samsung DeX/tablet layout
+  pass, Quick Settings tile (manual capture toggle).
+
+### M4 — Later
+
+- iOS/iPadOS companion (Phase 17 shape) reusing the same contracts.
+- Wear OS glance surface (Phase 19 scope).
+
+## 5. Alternatives considered
+
+- **React rewrite of the mobile UI.** The hand-rolled DOM app is ~8.5k lines
+  and works; a rewrite would buy component reuse from the website but cost
+  weeks and risk regressions in a security-sensitive surface. Rejected for
+  now; revisit only if M2 stalls.
+- **Two mobile apps (vault + clipboard).** Rejected — two pairings and two
+  lock surfaces for one account; clipboard-only users still need the vault for
+  the secret-guard-adjacent flows.
+- **PWA instead of the APK.** Keeps a single codebase but loses Keystore quick
+  unlock, biometrics, sharesheet, and reliable background behavior. Keep the
+  Tauri APK.
+
+## 6. Verification gates (per repo policy)
+
+- `pnpm check` green on every M-step.
+- Browser QA at 390px/768px in light/dark for any shared-code change.
+- Android verification on an arm64 emulator (boot, WebCrypto/Keystore, PBKDF2)
+  before release; signed release via the existing `native-release` keystore
+  workflow. Rust/Android toolchain caveats in `memory/local-build-environment.md`
+  apply.

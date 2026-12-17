@@ -1,5 +1,7 @@
 import type {
   ApiError,
+  ApiKeyItemDto,
+  ApiKeyList,
   BulkEnvironmentRequest,
   BulkEnvironmentResponse,
   ClipboardItemContentDto,
@@ -7,11 +9,13 @@ import type {
   ClipboardList,
   AuthenticatorItemDto,
   AuthenticatorList,
+  CreateApiKeyItemRequest,
   CreateClipboardItemRequest,
   CreateAuthenticatorItemRequest,
   CreateVaultRequest,
   CreateProjectRequest,
   CreateEnvironmentRequest,
+  CreateFileSecretItemRequest,
   CreateVariableRequest,
   CreateDeviceAuthorizationRequest,
   DeviceAuthorizationResponse,
@@ -19,6 +23,8 @@ import type {
   DeviceVaultKeyStatus,
   DeviceWrappedVaultKey,
   EnvironmentDto,
+  FileSecretItemDto,
+  FileSecretList,
   ImportEnvironmentRequest,
   ImportEnvironmentResponse,
   ImportPasswordsRequest,
@@ -34,7 +40,9 @@ import type {
   PromptList,
   CreatePromptItemRequest,
   UpdatePromptItemRequest,
+  UpdateApiKeyItemRequest,
   UpdateAuthenticatorItemRequest,
+  UpdateFileSecretItemRequest,
   UpdateProfileRequest,
   UpdateProjectRequest,
   UpdateEnvironmentRequest,
@@ -264,6 +272,44 @@ export class KeepClient {
       ),
     delete: (itemId: string, expectedVersion: number) =>
       this.request<{ deleted: true }>(`/api/v1/authenticator/${itemId}`, {
+        method: "DELETE",
+        body: JSON.stringify({ expectedVersion }),
+      }),
+  };
+
+  public readonly apiKeys = {
+    list: () => this.request<ApiKeyList>("/api/v1/api-keys"),
+    create: (input: CreateApiKeyItemRequest) =>
+      this.request<{ item: ApiKeyItemDto }>("/api/v1/api-keys", {
+        method: "POST",
+        body: JSON.stringify(input),
+      }),
+    update: (itemId: string, input: UpdateApiKeyItemRequest) =>
+      this.request<{ item: ApiKeyItemDto; version: number }>(
+        `/api/v1/api-keys/${itemId}`,
+        { method: "PATCH", body: JSON.stringify(input) },
+      ),
+    delete: (itemId: string, expectedVersion: number) =>
+      this.request<{ deleted: true }>(`/api/v1/api-keys/${itemId}`, {
+        method: "DELETE",
+        body: JSON.stringify({ expectedVersion }),
+      }),
+  };
+
+  public readonly fileSecrets = {
+    list: () => this.request<FileSecretList>("/api/v1/file-secrets"),
+    create: (input: CreateFileSecretItemRequest) =>
+      this.request<{ item: FileSecretItemDto }>("/api/v1/file-secrets", {
+        method: "POST",
+        body: JSON.stringify(input),
+      }),
+    update: (itemId: string, input: UpdateFileSecretItemRequest) =>
+      this.request<{ item: FileSecretItemDto; version: number }>(
+        `/api/v1/file-secrets/${itemId}`,
+        { method: "PATCH", body: JSON.stringify(input) },
+      ),
+    delete: (itemId: string, expectedVersion: number) =>
+      this.request<{ deleted: true }>(`/api/v1/file-secrets/${itemId}`, {
         method: "DELETE",
         body: JSON.stringify({ expectedVersion }),
       }),

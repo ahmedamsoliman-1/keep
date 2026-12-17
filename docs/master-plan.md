@@ -4189,6 +4189,68 @@ The detailed spec lives in [`docs/prompts.md`](prompts.md).
 - **PR3 — Reach.** Native-client support on the shared vault + device-auth
   stack.
 
+## New product area — Keep API Keys
+
+A sixth product area alongside Secrets, Passwords, Authenticator, Prompts, and
+Clipboard: an encrypted personal register of the API keys developers collect
+across services (payment providers, model vendors, cloud consoles, CI tokens).
+Each entry stores a name, the key value, an **optional expiry date**, notes and
+tags, so rotation happens before keys break something. It reuses the
+zero-knowledge vault, device-authorization flow, API contracts, and repository
+patterns established by the other vault item types.
+
+The detailed spec lives in [`docs/api-keys.md`](api-keys.md).
+
+- **[x] AK0 — Encrypted key register.** Feature-flagged web section
+  (`NEXT_PUBLIC_KEEP_API_KEYS_ENABLED`) with `/app/api-keys`, API-key item
+  contracts, client-side crypto under a fresh `keep:apikey:v1` AAD label,
+  domain entity, Redis repository (`apiKeys` map on the vault state, read as
+  empty by older vaults), API client, `/api/v1/api-keys` routes with
+  `apikeys:read`/`apikeys:write` device scopes (scope list grows 12 → 14, the
+  create-authorization cap moves to 15), and a workspace with expiry status
+  (active / soon ≤30d / expired / none), expiry filter chips, header stats,
+  client-side search, tags, reveal/copy and full CRUD with per-item optimistic
+  concurrency.
+- **[x] AK0b — Android API Keys tab.** Keep for Android mirrors the web
+  workspace (search, expiry filter, reveal/copy with clipboard auto-clear,
+  add/edit/delete) on the shared vault unlock; `DEVICE_SCOPES` grows to 14 and
+  already-paired devices are prompted to reconnect for the new scopes.
+- **AK1 — Rotation maturity.** Dashboard rotation reminders, key-format
+  detection with health hints, expiry history.
+- **AK2 — Reach.** VS Code and desktop support on the shared vault +
+  device-auth stack.
+
+## New product area — Keep File Secrets
+
+A seventh product area alongside Secrets, Passwords, Authenticator, Prompts,
+API Keys, and Clipboard: an encrypted personal store for **arbitrary secret
+files** — service-account JSON, TLS certificates and private keys, Android
+keystores, license blobs. Each entry stores a display name, the original file
+name, the file content in any format, notes and tags. Files that decode strictly
+as UTF-8 are stored as readable text; binary files are stored base64-encoded and
+reconstruct byte-for-byte on download. It reuses the zero-knowledge vault,
+device-authorization flow, API contracts, and repository patterns established by
+the other vault item types.
+
+The detailed spec lives in [`docs/file-secrets.md`](file-secrets.md).
+
+- **[x] FS0 — Encrypted file store (web).** Feature-flagged web section
+  (`NEXT_PUBLIC_KEEP_FILE_SECRETS_ENABLED`) with `/app/files`, file-secret item
+  contracts, client-side crypto under a fresh `keep:filesecret:v1` AAD label,
+  domain entity, Redis repository (`fileSecrets` map on the vault state, read as
+  empty by older vaults), API client, `/api/v1/file-secrets` routes with
+  `filesecrets:read`/`filesecrets:write` device scopes (the scope list grows
+  15 → 17 and the create-authorization cap moves to 17), and a workspace with
+  drag-and-drop/file-picker plus paste-text entry, Text/Binary filter chips,
+  header stats (files, total size, binary count), client-side search, tags,
+  download with best-effort MIME, reveal/copy for text, and full CRUD with
+  per-item optimistic concurrency. 1 MB per-file size cap.
+- **FS1 — Android File Secrets tab.** Mirror the web workspace on the shared
+  vault unlock; grow `DEVICE_SCOPES` and prompt already-paired devices to
+  reconnect.
+- **FS2 — Format maturity.** JSON tree and certificate metadata previews,
+  certificate-expiry reminders, larger files via chunked ciphertext.
+
 ## Deferred Keep Clipboard phases (after the return, or as later divergences)
 
 - **[x] Phase 14a — Real-time web sync** (part of Part II §25 Phase 3): durable
