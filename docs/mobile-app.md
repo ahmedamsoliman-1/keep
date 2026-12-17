@@ -96,9 +96,10 @@ Delivered against the existing BFF routes only:
    passkey pointer (WebAuthn is web-only).
 4. **Vault**: status, auto-lock/quick-unlock controls, and a recovery-key
    pointer to the web app (no server endpoint exposes the key).
-5. **Secrets completion** remains the open item: project/environment creation
-   and in-place variable editing are still web-first; the phone continues to
-   browse, import and export.
+5. **Secrets completion**: project and environment create/rename, and variable
+   add/edit/delete with client-side encryption (values never leave the phone in
+   plaintext). Dotenv import/export is retained; project/environment deletion
+   stays on the web.
 
 ### M3 — Platform maturity (shipped 2026-12-17)
 

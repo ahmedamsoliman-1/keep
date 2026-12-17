@@ -4,6 +4,7 @@ import type {
   VariableDto,
 } from "@keephq/api-contract";
 import { getBrowserCryptoProvider } from "@keephq/crypto/browser";
+import { encryptVariableValue } from "@keephq/crypto";
 import {
   serializeEnvironment,
   type EnvironmentExportFormat,
@@ -13,6 +14,7 @@ import type { AppContext, Screen } from "../context";
 import { WEB_APP } from "../lib/api";
 import { el, icon } from "../lib/dom";
 import { describeError, isConflict } from "../lib/errors";
+import { tagsFromInput } from "../lib/format";
 import {
   commitDotenvImport,
   decryptVariable,
@@ -183,6 +185,401 @@ export function createProjectsScreen(ctx: AppContext): Screen {
     ctx.openExternal(WEB_APP);
   }
 
+  function openProjectForm(existing: ProjectDto | null): void {
+    const name = textInput({
+      value: existing?.name ?? "",
+      placeholder: "Project name",
+      required: true,
+      autofocus: true,
+    });
+    const description = textArea({
+      value: existing?.description ?? "",
+      placeholder: "What is this project for? (optional)",
+      rows: 3,
+    });
+    const errorBox = formError();
+    const formId = `km-project-${crypto.randomUUID()}`;
+    const submit = primaryButton(existing ? "Save project" : "Create project");
+    submit.setAttribute("form", formId);
+    const form = el(
+      "form",
+      {
+        class: "km-form",
+        id: formId,
+        novalidate: true,
+        onSubmit: (event: Event) => {
+          event.preventDefault();
+          void (async () => {
+            const projectName = name.value.trim();
+            if (!projectName) {
+              setFormError(errorBox, "Enter a project name.");
+              return;
+            }
+            submit.disabled = true;
+            setFormError(errorBox, null);
+            try {
+              const input = {
+                name: projectName,
+                description: description.value.trim() || null,
+              };
+              if (existing) {
+                const updated = await ctx.client.projects.update(
+                  existing.id,
+                  input,
+                );
+                projects = projects.map((item) =>
+                  item.id === updated.id ? updated : item,
+                );
+                if (project?.id === updated.id) project = updated;
+                ctx.toast("Project updated", "success");
+              } else {
+                const created = await ctx.client.projects.create(input);
+                projects = [...projects, created];
+                ctx.toast("Project created", "success");
+              }
+              sheet.close();
+              render();
+            } catch (caught) {
+              setFormError(
+                errorBox,
+                describeError(caught, "The project could not be saved."),
+              );
+              ctx.handleFailure(caught, "The project could not be saved.");
+            } finally {
+              submit.disabled = false;
+            }
+          })();
+        },
+      },
+      field("Name", name),
+      field("Description", description, "Optional."),
+      errorBox,
+    );
+    const sheet = ctx.openSheet({
+      title: existing ? "Rename project" : "New project",
+      body: form,
+      tall: true,
+      footer: el(
+        "div",
+        { class: "km-sheet-actions" },
+        ghostButton("Cancel", () => sheet.close()),
+        submit,
+      ),
+    });
+  }
+
+  function openEnvironmentForm(existing: EnvironmentDto | null): void {
+    if (!project) return;
+    const activeProject = project;
+    const name = textInput({
+      value: existing?.name ?? "",
+      placeholder: "Environment name",
+      required: true,
+      autofocus: true,
+    });
+    const kind = el("select", {
+      class: "km-input km-select",
+      "aria-label": "Environment kind",
+    }) as HTMLSelectElement;
+    const kinds = [
+      "local",
+      "development",
+      "testing",
+      "staging",
+      "production",
+      "custom",
+    ] as const;
+    for (const value of kinds) {
+      const option = el("option", {
+        value,
+        text: formatLabel(value),
+      });
+      kind.append(option);
+    }
+    kind.value = existing?.kind ?? "development";
+    const errorBox = formError();
+    const formId = `km-env-${crypto.randomUUID()}`;
+    const submit = primaryButton(
+      existing ? "Save environment" : "Create environment",
+    );
+    submit.setAttribute("form", formId);
+    const form = el(
+      "form",
+      {
+        class: "km-form",
+        id: formId,
+        novalidate: true,
+        onSubmit: (event: Event) => {
+          event.preventDefault();
+          void (async () => {
+            const envName = name.value.trim();
+            if (!envName) {
+              setFormError(errorBox, "Enter an environment name.");
+              return;
+            }
+            submit.disabled = true;
+            setFormError(errorBox, null);
+            try {
+              if (existing) {
+                const updated = await ctx.client.environments.update(
+                  existing.id,
+                  {
+                    name: envName,
+                    kind: kind.value as (typeof kinds)[number],
+                    expectedVersion: existing.version,
+                  },
+                );
+                environments = environments.map((item) =>
+                  item.id === updated.id ? updated : item,
+                );
+                if (environment?.id === updated.id) environment = updated;
+                ctx.toast("Environment updated", "success");
+              } else {
+                const created = await ctx.client.environments.create(
+                  activeProject.id,
+                  {
+                    name: envName,
+                    kind: kind.value as (typeof kinds)[number],
+                  },
+                );
+                environments = [...environments, created];
+                ctx.toast("Environment created", "success");
+              }
+              sheet.close();
+              render();
+            } catch (caught) {
+              setFormError(
+                errorBox,
+                isConflict(caught)
+                  ? "This environment changed on another device. Reopen it and try again."
+                  : describeError(
+                      caught,
+                      "The environment could not be saved.",
+                    ),
+              );
+              ctx.handleFailure(caught, "The environment could not be saved.");
+            } finally {
+              submit.disabled = false;
+            }
+          })();
+        },
+      },
+      field("Name", name),
+      field("Kind", kind),
+      errorBox,
+    );
+    const sheet = ctx.openSheet({
+      title: existing ? "Rename environment" : "New environment",
+      subtitle: project.name,
+      body: form,
+      tall: true,
+      footer: el(
+        "div",
+        { class: "km-sheet-actions" },
+        ghostButton("Cancel", () => sheet.close()),
+        submit,
+      ),
+    });
+  }
+
+  async function openVariableForm(existing: VariableDto | null): Promise<void> {
+    if (!project || !environment) return;
+    const activeProject = project;
+    const activeEnvironment = environment;
+    let initialValue = "";
+    if (existing) {
+      try {
+        initialValue = await plaintextFor(existing);
+      } catch (caught) {
+        ctx.toast(
+          describeError(caught, "The value could not be decrypted."),
+          "danger",
+        );
+        return;
+      }
+    }
+
+    const keyInput = textInput({
+      value: existing?.key ?? "",
+      placeholder: "API_KEY",
+      required: true,
+      autofocus: !existing,
+    });
+    const valueInput = textArea({
+      value: initialValue,
+      placeholder: "Encrypted on this phone before it is saved",
+      rows: 4,
+    });
+    const visibility = el("select", {
+      class: "km-input km-select",
+      "aria-label": "Value visibility",
+    }) as HTMLSelectElement;
+    for (const [value, label] of [
+      ["secret", "Secret"],
+      ["protected", "Protected"],
+      ["plain", "Plain"],
+    ] as const) {
+      visibility.append(el("option", { value, text: label }));
+    }
+    visibility.value = existing?.visibility ?? "secret";
+    const tags = textInput({
+      value: existing?.tags.join(", ") ?? "",
+      placeholder: "auth, backend",
+    });
+    const description = textInput({
+      value: existing?.description ?? "",
+      placeholder: "Optional note",
+    });
+    const errorBox = formError();
+    const formId = `km-variable-${crypto.randomUUID()}`;
+    const submit = primaryButton(existing ? "Save variable" : "Add variable");
+    submit.setAttribute("form", formId);
+    const form = el(
+      "form",
+      {
+        class: "km-form",
+        id: formId,
+        novalidate: true,
+        onSubmit: (event: Event) => {
+          event.preventDefault();
+          void (async () => {
+            const variableKey = keyInput.value.trim();
+            if (!/^[A-Za-z_][A-Za-z0-9_]*$/u.test(variableKey)) {
+              setFormError(
+                errorBox,
+                "Keys must start with a letter or underscore and contain only letters, digits or underscores.",
+              );
+              return;
+            }
+            submit.disabled = true;
+            setFormError(errorBox, null);
+            const vaultKey = ctx.vault.keyCopy();
+            if (!vaultKey) {
+              setFormError(
+                errorBox,
+                "Unlock the vault before editing variables.",
+              );
+              submit.disabled = false;
+              return;
+            }
+            try {
+              const variableId = existing?.id ?? crypto.randomUUID();
+              const encrypted = await encryptVariableValue(
+                getBrowserCryptoProvider(),
+                vaultKey,
+                valueInput.value,
+                {
+                  vaultId: existing?.vaultId ?? activeProject.vaultId,
+                  projectId: activeProject.id,
+                  environmentId: activeEnvironment.id,
+                  variableId,
+                  encryptionVersion: 1,
+                },
+              );
+              const parsedTags = tagsFromInput(tags.value);
+              if (existing) {
+                const result = await ctx.client.variables.update(existing.id, {
+                  key: variableKey,
+                  encryptedValue: encrypted.ciphertext,
+                  encryptionIv: encrypted.iv,
+                  encryptionVersion: 1,
+                  visibility: visibility.value as VariableDto["visibility"],
+                  tags: parsedTags,
+                  description: description.value.trim() || null,
+                  expectedVersion: version,
+                });
+                variables = variables.map((item) =>
+                  item.id === result.variable.id ? result.variable : item,
+                );
+                version = result.version;
+                ctx.toast("Variable updated", "success");
+              } else {
+                const result = await ctx.client.variables.create(
+                  activeEnvironment.id,
+                  {
+                    id: variableId,
+                    projectId: activeProject.id,
+                    key: variableKey,
+                    encryptedValue: encrypted.ciphertext,
+                    encryptionIv: encrypted.iv,
+                    encryptionVersion: 1,
+                    visibility: visibility.value as VariableDto["visibility"],
+                    tags: parsedTags,
+                    description: description.value.trim() || null,
+                    expectedVersion: version,
+                  },
+                );
+                variables = [...variables, result.variable];
+                version = result.version;
+                ctx.toast("Variable added", "success");
+              }
+              environment = { ...activeEnvironment, version };
+              clearSecrets();
+              sheet.close();
+              render();
+            } catch (caught) {
+              setFormError(
+                errorBox,
+                isConflict(caught)
+                  ? "This environment changed on another device. Reopen it and try again."
+                  : describeError(caught, "The variable could not be saved."),
+              );
+              ctx.handleFailure(caught, "The variable could not be saved.");
+            } finally {
+              vaultKey.fill(0);
+              submit.disabled = false;
+            }
+          })();
+        },
+      },
+      field("Key", keyInput),
+      field("Value", valueInput, "Encrypted with the vault key on this phone."),
+      field("Visibility", visibility),
+      field("Tags", tags, "Separate tags with commas."),
+      field("Note", description, "Optional."),
+      errorBox,
+    );
+    const sheet = ctx.openSheet({
+      title: existing ? "Edit variable" : "Add variable",
+      subtitle: `${activeProject.name} · ${activeEnvironment.name}`,
+      body: form,
+      tall: true,
+      footer: el(
+        "div",
+        { class: "km-sheet-actions" },
+        ghostButton("Cancel", () => sheet.close()),
+        submit,
+      ),
+    });
+  }
+
+  async function deleteVariable(item: VariableDto): Promise<void> {
+    const confirmed = await ctx.confirm({
+      title: `Delete ${item.key}?`,
+      body: "The variable is removed from every device. This cannot be undone.",
+      confirmLabel: "Delete variable",
+      danger: true,
+    });
+    if (!confirmed) return;
+    try {
+      const result = await ctx.client.variables.delete(item.id, version);
+      variables = variables.filter((current) => current.id !== item.id);
+      version = result.version;
+      if (environment) environment = { ...environment, version };
+      clearSecrets();
+      render();
+      ctx.toast("Variable deleted");
+    } catch (caught) {
+      ctx.toast(
+        isConflict(caught)
+          ? "This environment changed on another device. Reload and try again."
+          : describeError(caught, "The variable could not be deleted."),
+        "danger",
+      );
+      ctx.handleFailure(caught, "The variable could not be deleted.");
+    }
+  }
+
   function renderHeading(): void {
     const heading = head.querySelector("h1");
     if (heading) {
@@ -221,14 +618,36 @@ export function createProjectsScreen(ctx: AppContext): Screen {
     actions.replaceChildren();
     if (!ctx.vault.unlocked || loading || error) return;
     if (level === "projects") {
-      actions.append(ghostButton("Manage projects on web", openWeb));
-    } else if (level === "environments") {
-      actions.append(ghostButton("Manage environments on web", openWeb));
-    } else {
       actions.append(
-        ghostButton("Export", () => openExport()),
         el("button", {
           class: "km-btn km-btn--primary km-btn--small",
+          type: "button",
+          text: "New project",
+          onClick: () => openProjectForm(null),
+        }),
+        ghostButton("Open web", openWeb),
+      );
+    } else if (level === "environments") {
+      actions.append(
+        el("button", {
+          class: "km-btn km-btn--primary km-btn--small",
+          type: "button",
+          text: "New environment",
+          onClick: () => openEnvironmentForm(null),
+        }),
+        ghostButton("Open web", openWeb),
+      );
+    } else {
+      actions.append(
+        el("button", {
+          class: "km-btn km-btn--primary km-btn--small",
+          type: "button",
+          text: "Add variable",
+          onClick: () => void openVariableForm(null),
+        }),
+        ghostButton("Export", () => openExport()),
+        el("button", {
+          class: "km-btn km-btn--ghost km-btn--small",
           type: "button",
           text: "Import dotenv",
           onClick: () => openImport(),
@@ -237,7 +656,7 @@ export function createProjectsScreen(ctx: AppContext): Screen {
       actions.append(
         el("p", {
           class: "km-field-hint",
-          text: "Exports contain plaintext until concealed. Project names, environment settings and individual variable edits are managed on the web; native dotenv import encrypts values locally.",
+          text: "Values are encrypted on this phone before saving. Exports contain plaintext until concealed; project and environment deletion stays on the web.",
         }),
       );
     }
@@ -280,9 +699,9 @@ export function createProjectsScreen(ctx: AppContext): Screen {
             ? emptyState(
                 "grid",
                 "No projects yet",
-                "Projects are created on the Keep web dashboard. Their environments and encrypted variables can then be viewed and imported here.",
-                "Open Keep on web",
-                openWeb,
+                "Create a project here, then add environments and encrypted variables.",
+                "Create project",
+                () => openProjectForm(null),
               )
             : emptyState(
                 "search",
@@ -301,6 +720,7 @@ export function createProjectsScreen(ctx: AppContext): Screen {
             item.description || "View environments",
             () => openProject(item),
             item.archivedAt ? "Archived" : null,
+            () => openProjectForm(item),
           ),
         ),
       );
@@ -316,9 +736,9 @@ export function createProjectsScreen(ctx: AppContext): Screen {
             ? emptyState(
                 "grid",
                 "No environments yet",
-                "Create an environment for this project on the Keep web dashboard, then return here to import or view its encrypted variables.",
-                "Open Keep on web",
-                openWeb,
+                "Create an environment here, then import or add its encrypted variables.",
+                "Create environment",
+                () => openEnvironmentForm(null),
               )
             : emptyState(
                 "search",
@@ -337,6 +757,7 @@ export function createProjectsScreen(ctx: AppContext): Screen {
             `${formatLabel(item.kind)} · version ${item.version}`,
             () => openEnvironment(item),
             item.archivedAt ? "Archived" : null,
+            () => openEnvironmentForm(item),
           ),
         ),
       );
@@ -360,9 +781,9 @@ export function createProjectsScreen(ctx: AppContext): Screen {
           ? emptyState(
               "key",
               "No variables yet",
-              "Paste a dotenv document into Import. It is compared, encrypted and uploaded in versioned chunks without sending plaintext.",
-              "Import dotenv",
-              () => openImport(),
+              "Add a single variable, or paste a dotenv document into Import. Values are encrypted before upload.",
+              "Add variable",
+              () => void openVariableForm(null),
             )
           : emptyState(
               "search",
@@ -387,6 +808,7 @@ export function createProjectsScreen(ctx: AppContext): Screen {
     detail: string,
     onOpen: () => void,
     badge: string | null,
+    onEdit?: () => void,
   ): HTMLElement {
     return el(
       "div",
@@ -408,6 +830,25 @@ export function createProjectsScreen(ctx: AppContext): Screen {
         ),
         icon("chevronRight", "km-row-chevron"),
       ),
+      onEdit
+        ? el(
+            "div",
+            { class: "km-row-actions" },
+            el(
+              "button",
+              {
+                class: "km-iconbtn",
+                type: "button",
+                "aria-label": `Edit ${title}`,
+                onClick: (event: Event) => {
+                  event.stopPropagation();
+                  onEdit();
+                },
+              },
+              icon("edit"),
+            ),
+          )
+        : null,
     );
   }
 
@@ -436,6 +877,26 @@ export function createProjectsScreen(ctx: AppContext): Screen {
       el(
         "div",
         { class: "km-row-actions" },
+        el(
+          "button",
+          {
+            class: "km-iconbtn",
+            type: "button",
+            "aria-label": `Edit ${item.key}`,
+            onClick: () => void openVariableForm(item),
+          },
+          icon("edit"),
+        ),
+        el(
+          "button",
+          {
+            class: "km-iconbtn",
+            type: "button",
+            "aria-label": `Delete ${item.key}`,
+            onClick: () => void deleteVariable(item),
+          },
+          icon("trash"),
+        ),
         el(
           "button",
           {
