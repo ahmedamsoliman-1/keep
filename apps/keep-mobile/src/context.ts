@@ -3,7 +3,13 @@ import type { KeepClient } from "@keephq/api-client";
 import type { VaultController } from "./lib/vault";
 
 export type Tab =
-  "passwords" | "apiKeys" | "codes" | "prompts" | "projects" | "clipboard";
+  | "home"
+  | "passwords"
+  | "apiKeys"
+  | "codes"
+  | "prompts"
+  | "projects"
+  | "clipboard";
 
 export type ToastTone = "default" | "success" | "warning" | "danger";
 

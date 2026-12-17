@@ -256,3 +256,39 @@ export function chip(label: string, tone = ""): HTMLElement {
     text: label,
   });
 }
+
+export function settingsSection(
+  title: string,
+  content: HTMLElement,
+): HTMLElement {
+  return el(
+    "section",
+    { class: "km-settings-section" },
+    el("h3", { class: "km-settings-heading", text: title }),
+    content,
+  );
+}
+
+export function settingsCard(
+  iconName: Parameters<typeof icon>[0],
+  title: string,
+  detail: string,
+  control?: HTMLElement,
+): HTMLElement {
+  return el(
+    "div",
+    { class: "km-settings-card" },
+    el(
+      "div",
+      { class: "km-settings-card-head" },
+      el("span", { class: "km-settings-icon" }, icon(iconName)),
+      el(
+        "span",
+        { class: "km-settings-text" },
+        el("strong", { text: title }),
+        el("span", { text: detail }),
+      ),
+    ),
+    control ? el("div", { class: "km-settings-card-control" }, control) : null,
+  );
+}

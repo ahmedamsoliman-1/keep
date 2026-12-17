@@ -41,10 +41,22 @@ import { VaultController, type VaultPhase } from "./lib/vault";
 import { createApiKeysScreen } from "./views/api-keys";
 import { createClipboardScreen } from "./views/clipboard";
 import { createCodesScreen } from "./views/codes";
+import { createHomeScreen } from "./views/home";
 import { createPasswordsScreen } from "./views/passwords";
 import { createPromptsScreen } from "./views/prompts";
 import { createProjectsScreen } from "./views/projects";
-import { chip, ghostButton, textInput } from "./views/shared";
+import {
+  accountSection,
+  devicesSection,
+  vaultCard,
+} from "./views/settings-extra";
+import {
+  chip,
+  ghostButton,
+  settingsCard,
+  settingsSection,
+  textInput,
+} from "./views/shared";
 
 const APP_VERSION = __APP_VERSION__;
 const POLL_FLOOR_MS = 2_000;
@@ -67,6 +79,12 @@ const TAB_CONFIG: Array<{
   icon: Parameters<typeof icon>[0];
   addLabel: string;
 }> = [
+  {
+    tab: "home",
+    label: "Home",
+    icon: "sparkles",
+    addLabel: "",
+  },
   {
     tab: "passwords",
     label: "Passwords",
@@ -100,7 +118,7 @@ export function mountMobileApp(host: HTMLElement): void {
   let session: SessionInfo | null = null;
   let needsReconnect = false;
   let offline = navigator.onLine === false;
-  let activeTab: Tab = "passwords";
+  let activeTab: Tab = "home";
   let lastPhase: VaultPhase = "unknown";
   let recovering = false;
   let pairingController: AbortController | null = null;
@@ -1374,7 +1392,15 @@ export function mountMobileApp(host: HTMLElement): void {
       body: el(
         "div",
         { class: "km-settings" },
-        settingsSection("Account", accountRows),
+        settingsSection(
+          "Account",
+          el(
+            "div",
+            { class: "km-settings-stack" },
+            accountRows,
+            accountSection(ctx),
+          ),
+        ),
         settingsSection(
           "Security",
           el(
@@ -1394,6 +1420,7 @@ export function mountMobileApp(host: HTMLElement): void {
                 : "Off. Unlock with your passphrase or recovery key.",
               quickButton,
             ),
+            vaultCard(ctx, vault.vaultId),
             el("button", {
               class: "km-btn km-btn--ghost",
               type: "button",
@@ -1423,6 +1450,11 @@ export function mountMobileApp(host: HTMLElement): void {
           el(
             "div",
             { class: "km-settings-actions km-settings-actions--column" },
+            devicesSection(ctx, session?.sessionId ?? null, () => {
+              void expireSession(
+                "This device was revoked. Pair it again to keep using Keep.",
+              );
+            }),
             el(
               "button",
               {
@@ -1559,6 +1591,7 @@ export function mountMobileApp(host: HTMLElement): void {
   };
 
   const screensByTab: Partial<Record<Tab, Screen>> = {
+    home: createHomeScreen(ctx),
     passwords: createPasswordsScreen(ctx),
     apiKeys: createApiKeysScreen(ctx),
     codes: createCodesScreen(ctx),
@@ -1680,37 +1713,4 @@ export function mountMobileApp(host: HTMLElement): void {
   });
 
   void boot();
-}
-
-function settingsSection(title: string, content: HTMLElement): HTMLElement {
-  return el(
-    "section",
-    { class: "km-settings-section" },
-    el("h3", { class: "km-settings-heading", text: title }),
-    content,
-  );
-}
-
-function settingsCard(
-  iconName: Parameters<typeof icon>[0],
-  title: string,
-  detail: string,
-  control?: HTMLElement,
-): HTMLElement {
-  return el(
-    "div",
-    { class: "km-settings-card" },
-    el(
-      "div",
-      { class: "km-settings-card-head" },
-      el("span", { class: "km-settings-icon" }, icon(iconName)),
-      el(
-        "span",
-        { class: "km-settings-text" },
-        el("strong", { text: title }),
-        el("span", { text: detail }),
-      ),
-    ),
-    control ? el("div", { class: "km-settings-card-control" }, control) : null,
-  );
 }
