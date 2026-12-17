@@ -6,8 +6,8 @@ everything the website can do — without forking the product into a mess.
 
 ## 1. Where the Android app actually is
 
-The current APK (v0.2.0) is **not** clipboard-only, even though it is branded
-that way. `apps/keep-desktop/src/mobile` ships a full companion:
+The current APK (v0.3.0) is **not** clipboard-only, even though earlier
+builds were branded that way. `apps/keep-mobile/src` ships a full companion:
 
 | Area                | Web                             | Android today                                                                                                               |
 | ------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
@@ -65,20 +65,19 @@ Recommended shape:
 - Device scopes grow to 14 (`apikeys:read/write`); paired devices are prompted
   to reconnect for the new scopes.
 
-### M1 — Product split and rename (the identity fix)
+### M1 — Product split and rename (shipped 2026-12-17)
 
-1. Extract the mobile client into `apps/keep-mobile`:
+1. Extracted the mobile client into `apps/keep-mobile`:
    - its own Vite entry, `tauri.conf.json` (productName **Keep**, identifier
-     `space.aamsdn.keep`, version restarted from the split), capabilities,
-     Android project, and release workflow;
-   - moves `src/mobile/**` plus the secure-session Rust commands it needs;
-   - `apps/keep-desktop` becomes desktop-only (popover, tray, autostart) and
-     loses the platform branch in `main.ts`.
-2. Share what is shared: `@keephq/api-client`, `@keephq/crypto`,
-   `@keephq/domain`, `@keephq/dotenv` stay the only cross-app code; both apps
-   keep their thin platform glue.
-3. Update the website download page and pairing copy ("Approve **Keep for
-   Android**", not "Keep Clipboard").
+     `space.aamsdn.keep`, version restarting at 0.3.0), capabilities, Android
+     project, signed-release workflow wiring, and Keystore plugin;
+   - moved `src/mobile/**` plus the secure-session Rust commands it needs;
+   - `apps/keep-desktop` is now desktop-only (popover, tray, autostart) with no
+     platform branch in `main.ts`.
+2. Shared code is unchanged: `@keephq/api-client`, `@keephq/crypto`,
+   `@keephq/domain`, `@keephq/dotenv` remain the only cross-app imports.
+3. The website download page and pairing copy now present **Keep for Android**
+   (the macOS/Windows app remains **Keep Clipboard**).
 
 Why extract rather than rename in place: independent versioning and release
 gates, a smaller desktop bundle, no `isMobile` branching, and honest store

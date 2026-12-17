@@ -17,7 +17,7 @@ import { KeepLogo, KeepMark } from "@/components/brand/keep-logo";
 export const metadata: Metadata = {
   title: "Download Keep",
   description:
-    "Get Keep for Android, the Keep Clipboard app for macOS, and the Keep extension for VS Code.",
+    "Get Keep for Android, the Keep Clipboard companion for macOS and Windows, and the Keep extension for VS Code.",
 };
 
 const MAC_DMG = "/downloads/Keep-Clipboard-0.1.0-arm64.dmg";
@@ -47,8 +47,9 @@ const WINDOWS_FEATURES = [
 
 const ANDROID_FEATURES = [
   "Unlock your encrypted vault and manage passwords",
+  "API-key register with expiry warnings",
   "Authenticator codes generated locally on the phone",
-  "Searchable prompt library and Keep Clipboard history",
+  "Prompts, secrets and Clipboard history in one app",
   "Samsung tablet and DeX-friendly interface",
 ];
 
@@ -88,9 +89,12 @@ export default async function DownloadPage() {
   const windowsDownload = assets.find(
     (asset) => asset.name === "Keep-Clipboard-Windows-x64-Setup.exe",
   )?.browser_download_url;
-  const androidDownload = assets.find(
-    (asset) => asset.name === "Keep-Clipboard-Android-universal.apk",
-  )?.browser_download_url;
+  const androidDownload =
+    assets.find((asset) => asset.name === "Keep-Android-universal.apk")
+      ?.browser_download_url ??
+    assets.find(
+      (asset) => asset.name === "Keep-Clipboard-Android-universal.apk",
+    )?.browser_download_url;
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#111318] text-white">
@@ -117,12 +121,12 @@ export default async function DownloadPage() {
             Keep on every device
           </div>
           <h1 className="text-balance text-5xl font-semibold leading-[1.05] tracking-[-0.045em]">
-            Your clipboard, everywhere you work.
+            Your secrets, everywhere you work.
           </h1>
           <p className="mx-auto mt-6 max-w-xl text-base leading-7 text-white/55">
-            Install the desktop app and the editor extension. Copy on one
-            device, paste on another — with likely secrets filtered out
-            automatically.
+            One encrypted vault for passwords, API keys, authenticator codes,
+            prompts, files and clipboard — on Android, in your menu bar, and in
+            your editor.
           </p>
         </section>
 
@@ -239,7 +243,8 @@ export default async function DownloadPage() {
                   Keep for Android &amp; Samsung
                 </h2>
                 <p className="text-xs text-white/50">
-                  Direct APK beta · Passwords, Codes, Prompts and Clipboard
+                  Direct APK beta · Passwords, API Keys, Codes, Prompts, Secrets
+                  and Clipboard
                 </p>
               </div>
             </div>

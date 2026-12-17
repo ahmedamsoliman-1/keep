@@ -39,15 +39,15 @@ shared set of contracts and domain rules across every client.
 
 ## Platform status
 
-| Surface                | Secrets                                                    | Passwords & Authenticator                      | Prompts & Clipboard                                                        | Distribution                    |
-| ---------------------- | ---------------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------- |
-| Web                    | Projects, environments, encrypted variables, import/export | Passwords P0a; authenticator A0 (feature flag) | Prompts (feature flag); clipboard history, manual send, live updates       | Hosted application              |
-| VS Code                | Device sign-in, pull/push `.env`, encrypted vault unlock   | Passwords browse, reveal and copy              | Send selection, browse and insert clipboard history                        | VS Code Marketplace             |
-| macOS                  | —                                                          | —                                              | Automatic send, likely-secret filtering, history and tap-to-copy           | Download page / GitHub Release  |
-| Android & Samsung      | —                                                          | Unlock, search, add, edit, delete, copy        | Prompts CRUD/search/copy; clipboard manual send, history and tap-to-copy   | Signed direct-download APK beta |
-| Windows                | —                                                          | —                                              | Shared desktop companion implemented; signing and release hardening remain | Release gate closed             |
-| Wear OS / Galaxy Watch | —                                                          | —                                              | Planned glance-and-action companion                                        | Future phase                    |
-| iPhone / iPad          | —                                                          | —                                              | Planned share-driven companion                                             | Future phase                    |
+| Surface                | Secrets                                                    | Passwords & Authenticator                      | Prompts & Clipboard                                                                 | Distribution                                         |
+| ---------------------- | ---------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Web                    | Projects, environments, encrypted variables, import/export | Passwords P0a; authenticator A0 (feature flag) | Prompts (feature flag); clipboard history, manual send, live updates                | Hosted application                                   |
+| VS Code                | Device sign-in, pull/push `.env`, encrypted vault unlock   | Passwords browse, reveal and copy              | Send selection, browse and insert clipboard history                                 | VS Code Marketplace                                  |
+| macOS                  | —                                                          | —                                              | Automatic send, likely-secret filtering, history and tap-to-copy                    | Download page / GitHub Release                       |
+| Android & Samsung      | Browse/unlock, variables, dotenv import                    | Unlock, search, add, edit, delete, copy        | Prompts & API Keys CRUD/search/copy; clipboard manual send, history and tap-to-copy | Signed direct-download APK beta (`apps/keep-mobile`) |
+| Windows                | —                                                          | —                                              | Shared desktop companion implemented; signing and release hardening remain          | Release gate closed                                  |
+| Wear OS / Galaxy Watch | —                                                          | —                                              | Planned glance-and-action companion                                                 | Future phase                                         |
+| iPhone / iPad          | —                                                          | —                                              | Planned share-driven companion                                                      | Future phase                                         |
 
 Android does not silently monitor the clipboard in the background. Its current
 beta deliberately uses explicit manual sending. Passwords, authenticator codes
@@ -62,7 +62,8 @@ future enhancements.
 apps/
   website/           Next.js web app, BFF, API routes, and download page
   vscode-extension/  VS Code Secrets and Clipboard client
-  keep-desktop/      Shared Tauri client for macOS, Windows, and Android
+  keep-mobile/       Keep for Android (Tauri): vault, clipboard, device settings
+  keep-desktop/      Keep Clipboard menu-bar companion for macOS and Windows
 
 packages/
   api-contract/      Versioned Zod request/response contracts
@@ -180,11 +181,14 @@ signing behavior works.
 
 ### Android and Samsung client
 
-Initialize or run Android through Tauri from `apps/keep-desktop`:
+The Android app lives in `apps/keep-mobile` (identifier `space.aamsdn.keep`).
+Initialize or run Android through Tauri from `apps/keep-mobile`:
 
 ```bash
-pnpm tauri android dev
-pnpm tauri android build --apk --ci
+pnpm --filter keep-mobile dev
+pnpm --filter keep-mobile typecheck
+cd apps/keep-mobile && pnpm tauri android dev
+cd apps/keep-mobile && pnpm tauri android build --apk --ci
 ```
 
 For signed testing, run the **Android signed test APK** GitHub Actions workflow.
@@ -242,8 +246,9 @@ still requiring attention is:
 1. Windows credential storage, signing, and clean-device release validation.
 2. Android Sharesheet, notifications, biometrics, Samsung tablet/DeX testing,
    Quick Settings, and supported Samsung clipboard research. The vault companion
-   (Passwords, Authenticator, Prompts) ships in v0.2.0; clipboard capture still
-   follows the Android manual-send model.
+   (Passwords, Authenticator, Prompts, API Keys) ships in v0.3.0 as its own
+   `apps/keep-mobile` app; clipboard capture still follows the Android
+   manual-send model.
 3. Device presence, rename, revoke, and delivery acknowledgement.
 4. Keep Secrets revision history, activity records, comparison UI, and
    hardening.
