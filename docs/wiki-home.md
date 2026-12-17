@@ -61,6 +61,7 @@ Use pnpm filters for individual applications:
 ```bash
 pnpm --filter @keephq/website dev
 pnpm --filter keep-vscode build
+pnpm --filter keep-mobile typecheck
 pnpm --filter keep-desktop app:dev
 ```
 

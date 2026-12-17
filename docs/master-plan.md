@@ -4320,6 +4320,14 @@ The detailed spec lives in [`docs/file-secrets.md`](file-secrets.md).
   do. Verified: unit tests, browser UI at 390px and 768px in light/dark, and an
   arm64 Android 16 emulator for boot, WebCrypto/Keystore and PBKDF2. The signed
   release still uses the existing `native-release` keystore workflow.
+- **Phase 16c — Keep mobile identity split (v0.3.0, 2026-12-17)** — extracted
+  the Android client into `apps/keep-mobile` (productName `Keep`, identifier
+  `space.aamsdn.keep`, Android package/app id `space.aamsdn.keep`, version
+  0.3.0) with its own Tauri shell, Keystore plugin, capabilities and signed-APK
+  workflow wiring. `apps/keep-desktop` is now the macOS/Windows **Keep
+  Clipboard** companion only. Release assets rename to
+  `Keep-Android-universal.apk`; the download page discovers both the new and
+  legacy names during the transition.
 - **Phase 17 — iPhone / iPad companion** (Share Extension, App Intents) — Ph 6.
   iOS blocks background clipboard access and shows a paste banner, so it is
   share-driven like Android. Reuses the same server + contracts.

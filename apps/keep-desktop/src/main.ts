@@ -1,6 +1,5 @@
 import { KeepClient } from "@keephq/api-client";
 import { detectSensitivity } from "@keephq/domain";
-import { invoke } from "@tauri-apps/api/core";
 import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -17,27 +16,12 @@ let paused = false;
 let lastText = "";
 let watching = false;
 
-type Platform = "macos" | "windows" | "android";
+type Platform = "macos" | "windows";
 
-const platform: Platform = /Android/iu.test(navigator.userAgent)
-  ? "android"
-  : /Windows/iu.test(navigator.userAgent)
-    ? "windows"
-    : "macos";
-const isMobile = platform === "android";
-document.documentElement.classList.toggle("mobile", isMobile);
-const platformLabel =
-  platform === "macos"
-    ? "Mac"
-    : platform === "windows"
-      ? "Windows PC"
-      : "Android device";
-const clientLabel =
-  platform === "macos"
-    ? "macOS"
-    : platform === "windows"
-      ? "Windows"
-      : "Android";
+const platform: Platform = /Windows/iu.test(navigator.userAgent)
+  ? "windows"
+  : "macos";
+const platformLabel = platform === "macos" ? "Mac" : "Windows PC";
 
 // All API traffic goes through the Tauri HTTP plugin (Rust side) so requests
 // are not subject to the webview's cross-origin restrictions.
@@ -46,48 +30,6 @@ const client = new KeepClient({
   getAccessToken: () => Promise.resolve(token),
   fetch: tauriFetch,
 });
-
-const secureToken = {
-  get: () => invoke<string | null>("secure_get_token"),
-  set: (value: string) => invoke<void>("secure_set_token", { token: value }),
-  delete: () => invoke<void>("secure_delete_token"),
-};
-
-async function loadMobileToken(
-  legacyToken: string | null,
-): Promise<string | null> {
-  try {
-    const encryptedToken = await secureToken.get();
-    if (encryptedToken) return encryptedToken;
-
-    if (legacyToken) {
-      await secureToken.set(legacyToken);
-      await store.delete("token");
-      await store.save();
-    }
-  } catch (error) {
-    // Keystore support varies across Android devices and WebView/Tauri
-    // combinations. An upgrade must never make a valid session unusable.
-    console.warn(
-      "Secure session storage unavailable; using app-private store",
-      error,
-    );
-  }
-  return legacyToken;
-}
-
-async function saveMobileToken(value: string): Promise<void> {
-  try {
-    await secureToken.set(value);
-    await store.delete("token");
-  } catch (error) {
-    console.warn(
-      "Secure session storage unavailable; using app-private store",
-      error,
-    );
-    await store.set("token", value);
-  }
-}
 
 const $ = <T extends HTMLElement>(id: string) =>
   document.getElementById(id) as T;
@@ -138,12 +80,10 @@ async function showMain(deviceName: string) {
   $("view-main").classList.remove("hidden");
   $("device-name").textContent = deviceName;
   setStatus(paused ? "paused" : "on");
-  if (!isMobile) {
-    try {
-      $<HTMLInputElement>("autostart-toggle").checked = await isEnabled();
-    } catch {
-      /* autostart may be unavailable in dev */
-    }
+  try {
+    $<HTMLInputElement>("autostart-toggle").checked = await isEnabled();
+  } catch {
+    /* autostart may be unavailable in dev */
   }
   await refreshHistory();
 }
@@ -212,28 +152,6 @@ async function refreshHistory() {
   }
 }
 
-async function sendManualText() {
-  const input = $<HTMLTextAreaElement>("manual-text");
-  const content = input.value.trim();
-  if (!content) return;
-  const button = $<HTMLButtonElement>("manual-send");
-  button.disabled = true;
-  try {
-    await client.clipboard.create({
-      content,
-      originClient: platform,
-      persistenceMode: "temporary",
-    });
-    input.value = "";
-    await refreshHistory();
-  } catch (error) {
-    input.setCustomValidity(msg(error));
-    input.reportValidity();
-  } finally {
-    button.disabled = false;
-  }
-}
-
 // --- Pairing (device authorization, PKCE) ---
 
 async function connect() {
@@ -243,8 +161,8 @@ async function connect() {
   try {
     const { verifier, challenge } = await pkce();
     const auth = await client.devices.createAuthorization({
-      deviceName: `Keep Clipboard (${clientLabel})`,
-      clientName: `Keep Clipboard for ${clientLabel}`,
+      deviceName: `Keep Clipboard (${platformLabel})`,
+      clientName: `Keep Clipboard for ${platformLabel}`,
       codeChallenge: challenge,
       scopes: ["clipboard:read", "clipboard:write", "clipboard:receive"],
     });
@@ -284,15 +202,11 @@ async function connect() {
       }
       if (result.status === "authorized") {
         token = result.accessToken;
-        if (isMobile) {
-          await saveMobileToken(token);
-        } else {
-          await store.set("token", token);
-        }
+        await store.set("token", token);
         await store.set("deviceName", result.session.deviceName);
         await store.save();
         await showMain(result.session.deviceName);
-        if (!isMobile) void startWatching();
+        void startWatching();
         return;
       }
     }
@@ -310,13 +224,6 @@ async function connect() {
 
 async function signOut() {
   token = null;
-  if (isMobile) {
-    try {
-      await secureToken.delete();
-    } catch (error) {
-      console.warn("Secure session storage could not be cleared", error);
-    }
-  }
   await store.delete("token");
   await store.delete("deviceName");
   await store.save();
@@ -386,14 +293,10 @@ async function init() {
   $("connect-btn").addEventListener("click", () => void connect());
   $("signout-btn").addEventListener("click", () => void signOut());
   $("refresh-btn").addEventListener("click", () => void refreshHistory());
-  $("manual-send").addEventListener("click", () => void sendManualText());
 
   $("platform-copy").textContent = platformLabel;
-  $("connect-copy").textContent = isMobile
-    ? "Connect this Android device to share text with Keep and copy items from your history."
-    : `Connect this ${platformLabel} to Keep. New clipboard text can be sent automatically; likely secrets are skipped.`;
-  $("desktop-controls").classList.toggle("hidden", isMobile);
-  $("mobile-compose").classList.toggle("hidden", !isMobile);
+  $("connect-copy").textContent =
+    `Connect this ${platformLabel} to Keep. New clipboard text can be sent automatically; likely secrets are skipped.`;
 
   $<HTMLInputElement>("pause-toggle").addEventListener("change", (event) => {
     paused = (event.target as HTMLInputElement).checked;
@@ -416,8 +319,7 @@ async function init() {
 
   try {
     store = await load("keep-clipboard.json");
-    const legacyToken = (await store.get<string>("token")) ?? null;
-    token = isMobile ? await loadMobileToken(legacyToken) : legacyToken;
+    token = (await store.get<string>("token")) ?? null;
   } catch (error) {
     showConnect(`Could not open local app data: ${msg(error)}`);
     return;
@@ -427,24 +329,12 @@ async function init() {
     await showMain(
       (await store.get<string>("deviceName")) ?? `This ${platformLabel}`,
     );
-    if (!isMobile) void startWatching();
+    void startWatching();
   } else {
     showConnect();
   }
 }
 
 window.addEventListener("DOMContentLoaded", () => {
-  if (isMobile) {
-    // Android gets the full companion application; macOS and Windows keep the
-    // compact menu-bar clipboard popover.
-    document.getElementById("desktop-app")?.remove();
-    const root = document.getElementById("mobile-root");
-    if (root) {
-      void import("./mobile/app").then(({ mountMobileApp }) =>
-        mountMobileApp(root),
-      );
-    }
-    return;
-  }
   void init();
 });
