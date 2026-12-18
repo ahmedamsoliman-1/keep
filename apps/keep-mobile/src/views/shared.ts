@@ -274,10 +274,15 @@ export function settingsCard(
   title: string,
   detail: string,
   control?: HTMLElement,
+  variant: "stacked" | "row" = "stacked",
 ): HTMLElement {
   return el(
     "div",
-    { class: "km-settings-card" },
+    {
+      class: `km-settings-card${
+        variant === "row" ? " km-settings-card--row" : ""
+      }`,
+    },
     el(
       "div",
       { class: "km-settings-card-head" },

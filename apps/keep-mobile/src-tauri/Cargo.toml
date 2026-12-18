@@ -16,10 +16,14 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
-tauri-plugin-opener = "2"
-tauri-plugin-clipboard-manager = "2"
-tauri-plugin-http = "2"
-tauri-plugin-notification = "2"
-tauri-plugin-store = "2"
+# Pin each plugin to the version resolved in pnpm-lock.yaml for the JS side.
+# Tauri's plugin IPC payloads change between minors (e.g. http 2.10 moved the
+# request config into a `client-config` header), so an unpinned Cargo side
+# drifts from the JS package and every fetch fails at runtime.
+tauri-plugin-opener = "=2.5.4"
+tauri-plugin-clipboard-manager = "=2.5.0"
+tauri-plugin-http = "=2.5.9"
+tauri-plugin-notification = "=2.8.1"
+tauri-plugin-store = "=2.4.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

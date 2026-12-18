@@ -290,6 +290,28 @@ html.mobile body {
   animation: km-fade 180ms ease both;
 }
 
+/* Native-feeling press feedback on tappable surfaces. */
+.km-row-main,
+.km-home-stat,
+.km-home-action,
+.km-home-recent-item,
+.km-settings-button,
+.km-home-link {
+  transition:
+    background-color 140ms ease,
+    transform 120ms ease,
+    opacity 140ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.km-row-main:active,
+.km-home-stat:active,
+.km-home-action:active,
+.km-home-recent-item:active,
+.km-settings-button:active {
+  transform: scale(0.985);
+}
+
 .km-screen-head {
   display: flex;
   align-items: flex-start;
@@ -794,20 +816,26 @@ html.mobile body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 3px;
   min-height: 54px;
-  padding: 4px 2px;
+  padding: 5px 0;
   border: 0;
-  border-radius: 12px;
+  border-radius: 13px;
   background: transparent;
   color: var(--km-muted);
-  font-size: 10.5px;
+  font-size: 9px;
   font-weight: 600;
-  letter-spacing: 0.01em;
+  letter-spacing: 0;
   cursor: pointer;
   transition:
     color 140ms ease,
-    background-color 140ms ease;
+    background-color 140ms ease,
+    transform 120ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.km-tab:active {
+  transform: scale(0.96);
 }
 
 .km-tab.is-active {
@@ -816,12 +844,17 @@ html.mobile body {
 }
 
 .km-tab-icon {
-  width: 21px;
-  height: 21px;
+  width: 20px;
+  height: 20px;
 }
 
 .km-tab-label {
-  line-height: 1.1;
+  line-height: 1.15;
+  max-width: 100%;
+  padding: 0 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .km-fab {
@@ -954,9 +987,21 @@ html.mobile body {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   flex: none;
-  padding: 12px 14px 8px 20px;
+  padding: 14px 14px 10px 20px;
+}
+
+.km-sheet-head .km-iconbtn {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--km-surface-2);
+}
+
+.km-sheet-head .km-iconbtn svg {
+  width: 18px;
+  height: 18px;
 }
 
 .km-sheet-title {
@@ -1706,6 +1751,24 @@ html.mobile body {
   border: 1px solid var(--km-border);
   border-radius: 16px;
   background: var(--km-surface);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+.km-settings-card--row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.km-settings-card--row .km-settings-card-head {
+  flex: 1;
+}
+
+.km-settings-card--row .km-settings-card-control {
+  flex: none;
+  flex-direction: row;
+  align-items: center;
 }
 
 .km-settings-card-head {
@@ -1770,8 +1833,48 @@ html.mobile body {
   width: 36px;
   height: 36px;
   border-radius: 11px;
-  background: var(--km-surface-2);
-  color: var(--km-fg);
+  background: var(--km-accent-soft);
+  color: var(--km-accent-text);
+}
+
+/* Modern switches for every in-app checkbox. */
+.km-app input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 50px;
+  height: 30px;
+  margin: 0;
+  padding: 3px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--km-border);
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.km-app input[type="checkbox"]::after {
+  content: "";
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.3);
+  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.km-app input[type="checkbox"]:checked {
+  background: var(--km-accent-solid);
+}
+
+.km-app input[type="checkbox"]:checked::after {
+  transform: translateX(20px);
+}
+
+.km-app input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--km-accent);
+  outline-offset: 2px;
 }
 
 .km-settings-icon svg {
@@ -1915,8 +2018,16 @@ html.mobile body {
 /* --- connect ------------------------------------------------------------ */
 
 .km-app[data-state="connect"] .km-main {
-  padding-top: 0;
-  padding-bottom: calc(28px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  padding-top: calc(24px + env(safe-area-inset-top));
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
+.km-app[data-state="connect"] .km-connect {
+  width: 100%;
+  margin-block: auto;
+  padding-bottom: 8px;
 }
 
 .km-connect {
@@ -2262,6 +2373,7 @@ html.mobile body {
   border: 1px solid var(--km-border);
   border-radius: var(--km-radius);
   background: var(--km-surface);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
 }
 
 .km-home-card-head {
