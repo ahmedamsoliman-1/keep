@@ -22,8 +22,8 @@ export const metadata: Metadata = {
 
 const MAC_DMG = "/downloads/Keep-Clipboard-0.1.0-arm64.dmg";
 const RELEASES_URL = "https://github.com/ahmedamsoliman-1/keep/releases";
-const RELEASE_API =
-  "https://api.github.com/repos/ahmedamsoliman-1/keep/releases/latest";
+const RELEASES_API =
+  "https://api.github.com/repos/ahmedamsoliman-1/keep/releases?per_page=20";
 const VSCODE_URL =
   "https://marketplace.visualstudio.com/items?itemName=keep.keep-vscode";
 
@@ -69,16 +69,23 @@ const STEPS = [
 ];
 
 type ReleaseAsset = { name: string; browser_download_url: string };
+type Release = { assets?: ReleaseAsset[] };
 
 async function getReleaseAssets(): Promise<ReleaseAsset[]> {
   try {
-    const response = await fetch(RELEASE_API, {
+    const response = await fetch(RELEASES_API, {
       headers: { Accept: "application/vnd.github+json" },
-      next: { revalidate: 3600 },
+      next: { revalidate: 300 },
     });
     if (!response.ok) return [];
-    const release = (await response.json()) as { assets?: ReleaseAsset[] };
-    return release.assets ?? [];
+    const releases = (await response.json()) as Release[];
+    const assets = new Map<string, ReleaseAsset>();
+    for (const release of releases) {
+      for (const asset of release.assets ?? []) {
+        if (!assets.has(asset.name)) assets.set(asset.name, asset);
+      }
+    }
+    return [...assets.values()];
   } catch {
     return [];
   }
