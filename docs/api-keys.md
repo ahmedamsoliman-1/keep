@@ -73,7 +73,7 @@ tags        string[]          optional labels
 - `apps/website` — `/api/v1/api-keys[/…]` route handlers, the `/app/api-keys`
   workspace, sidebar entry, and `lib/api-key-entry.ts` for client-side
   encrypt/decrypt plus expiry helpers.
-- `apps/keep-desktop/src/mobile` — the Android API Keys screen, reusing the
+- `apps/keep-mobile/src` — the Android API Keys screen, reusing the
   same crypto helpers from `@keephq/crypto` and its own thin entry adapter.
 
 ## Feature flag

@@ -151,12 +151,12 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
           cache: gradle
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
@@ -191,9 +191,9 @@ jobs:
             "build-tools;36.0.0" \
             "ndk;27.2.12479018"
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter keep-desktop typecheck
+      - run: pnpm --filter keep-mobile typecheck
       - name: Build signed universal APK
-        working-directory: apps/keep-desktop
+        working-directory: apps/keep-mobile
         env:
           NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/keep-android-release.jks
@@ -204,15 +204,15 @@ jobs:
       - name: Verify and normalize APK
         shell: bash
         run: |
-          source_apk="apps/keep-desktop/src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk"
+          source_apk="apps/keep-mobile/src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk"
           test -f "$source_apk"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$source_apk"
           mkdir -p android-release
-          cp "$source_apk" android-release/Keep-Clipboard-Android-universal.apk
+          cp "$source_apk" android-release/Keep-Android-universal.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: keep-clipboard-android
-          path: android-release/Keep-Clipboard-Android-universal.apk
+          name: keep-android
+          path: android-release/Keep-Android-universal.apk
           if-no-files-found: error
 
   publish:
@@ -224,7 +224,7 @@ jobs:
           ref: ${{ env.RELEASE_TAG }}
       - uses: actions/download-artifact@v5
         with:
-          pattern: keep-clipboard-*
+          pattern: keep-*
           path: artifacts
           merge-multiple: false
       - name: Normalize filenames and generate checksums
@@ -234,12 +234,12 @@ jobs:
           mac_dmg=$(find artifacts/keep-clipboard-macos-arm64 -type f -name '*.dmg' -print -quit)
           win_exe=$(find artifacts/keep-clipboard-windows-x64 -type f -name '*.exe' -print -quit 2>/dev/null || true)
           win_msi=$(find artifacts/keep-clipboard-windows-x64 -type f -name '*.msi' -print -quit 2>/dev/null || true)
-          android_apk=$(find artifacts/keep-clipboard-android -type f -name '*.apk' -print -quit)
+          android_apk=$(find artifacts/keep-android -type f -name '*.apk' -print -quit)
           test -n "$mac_dmg" && test -n "$android_apk"
           cp "$mac_dmg" release/Keep-Clipboard-macOS-arm64.dmg
           if [ -n "$win_exe" ]; then cp "$win_exe" release/Keep-Clipboard-Windows-x64-Setup.exe; fi
           if [ -n "$win_msi" ]; then cp "$win_msi" release/Keep-Clipboard-Windows-x64.msi; fi
-          cp "$android_apk" release/Keep-Clipboard-Android-universal.apk
+          cp "$android_apk" release/Keep-Android-universal.apk
           cd release
           sha256sum * > SHA256SUMS.txt
       - uses: actions/attest-build-provenance@v3
@@ -253,4 +253,4 @@ jobs:
           gh release create "$RELEASE_TAG" release/* \
             --verify-tag \
             --generate-notes \
-            --title "Keep Clipboard ${RELEASE_TAG#keep-v}"
+            --title "Keep ${RELEASE_TAG#keep-v}"

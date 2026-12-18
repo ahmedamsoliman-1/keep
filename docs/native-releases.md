@@ -10,7 +10,7 @@ publish from an existing `keep-v*` Git tag.
 - `Keep-Clipboard-macOS-arm64.dmg`
 - `Keep-Clipboard-Windows-x64-Setup.exe`
 - `Keep-Clipboard-Windows-x64.msi`
-- `Keep-Clipboard-Android-universal.apk`
+- `Keep-Android-universal.apk`
 - `SHA256SUMS.txt`
 
 The Android public-beta release gate requires signed upgrade testing, reliable
@@ -41,9 +41,11 @@ signing secrets rather than a duplicate boolean flag.
 
 ## Publishing
 
-1. Update the version in `apps/keep-desktop/package.json`,
-   `apps/keep-desktop/src-tauri/Cargo.toml`, and
-   `apps/keep-desktop/src-tauri/tauri.conf.json`.
+1. Update the version in each shipping app:
+   `apps/keep-desktop/package.json`, `apps/keep-desktop/src-tauri/Cargo.toml`,
+   `apps/keep-desktop/src-tauri/tauri.conf.json`,
+   `apps/keep-mobile/package.json`, `apps/keep-mobile/src-tauri/Cargo.toml`, and
+   `apps/keep-mobile/src-tauri/tauri.conf.json`.
 2. Merge a green CI build.
 3. Create and push a protected tag such as `keep-v0.2.0`. macOS and Android
    publish together; Windows remains independently gated until its signing and
@@ -75,7 +77,7 @@ update when it is signed with the same key as the installed app.
 The current distribution plan is direct APK download, not Google Play. After
 the Android release gate passes, approve the protected `native-release`
 deployment. The tagged workflow publishes
-`Keep-Clipboard-Android-universal.apk`, and the website discovers that exact
+`Keep-Android-universal.apk`, and the website discovers that exact
 asset from the latest GitHub Release automatically.
 
 ## VS Code extension releases

@@ -3,7 +3,6 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="stylesheet" href="/src/styles.css" />
-    <link rel="stylesheet" href="/src/mobile/mobile.css" />
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
@@ -47,15 +46,6 @@
           </label>
           <button id="signout-btn" class="link">Sign out</button>
         </div>
-        <section id="mobile-compose" class="compose hidden">
-          <label for="manual-text" class="section-title">Share to Keep</label>
-          <textarea
-            id="manual-text"
-            rows="3"
-            placeholder="Paste or share text here"
-          ></textarea>
-          <button id="manual-send" class="primary">Send to Keep</button>
-        </section>
         <div class="section-heading">
           <h2 class="section-title">Clipboard history</h2>
           <button id="refresh-btn" class="link">Refresh</button>
@@ -65,6 +55,5 @@
         <ul id="recent" class="recent"></ul>
       </section>
     </main>
-    <div id="mobile-root"></div>
   </body>
 </html>
