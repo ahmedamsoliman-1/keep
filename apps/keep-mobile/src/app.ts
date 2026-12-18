@@ -861,17 +861,27 @@ export function mountMobileApp(host: HTMLElement): void {
   }
 
   async function promptUnlock(): Promise<void> {
-    if (!(await requireUnlockBiometric())) return;
+    if (await tryBiometricUnlock()) return;
     await openUnlockSheet("passphrase");
   }
 
-  async function requireUnlockBiometric(): Promise<boolean> {
-    if (!(await prefGet<boolean>("biometricUnlock", false))) return true;
+  /**
+   * Unlocks the vault with biometrics: the BiometricPrompt guards the
+   * Keystore-wrapped quick-unlock secret, so a successful fingerprint scan
+   * unwraps the vault key without typing the passphrase.
+   */
+  async function tryBiometricUnlock(): Promise<boolean> {
+    if (!(await prefGet<boolean>("biometricUnlock", false))) return false;
+    if (!vault.snapshot().quickUnlockReady) return false;
     const status = await biometricAvailable();
-    if (!status.available) return true;
+    if (!status.available) return false;
     const ok = await authenticateBiometric();
-    if (!ok) toast("Vault unlock cancelled", "warning");
-    return ok;
+    if (!ok) return false;
+    const unlocked = await vault.trySilentUnlock();
+    if (!unlocked) {
+      toast("Quick unlock expired. Use your passphrase.", "warning");
+    }
+    return unlocked;
   }
 
   async function requireBiometric(reason: string): Promise<boolean> {
@@ -1074,7 +1084,14 @@ export function mountMobileApp(host: HTMLElement): void {
             "biometricUnlock",
             false,
           );
-          if (!biometricUnlock) await vault.trySilentUnlock();
+          if (!biometricUnlock) {
+            await vault.trySilentUnlock();
+          } else if (
+            vault.snapshot().quickUnlockReady &&
+            document.visibilityState === "visible"
+          ) {
+            void tryBiometricUnlock();
+          }
         }
       }
     }
@@ -1630,8 +1647,8 @@ export function mountMobileApp(host: HTMLElement): void {
             ),
             settingsCard(
               "lock",
-              "Biometric unlock",
-              "Ask for a fingerprint, face or device PIN before unlocking the vault.",
+              "Unlock with fingerprint",
+              "Unlock the vault with biometrics instead of typing the passphrase. Uses quick unlock under the hood.",
               prefToggle("biometricUnlock", async (on) => {
                 if (!on) return true;
                 const status = await biometricAvailable();
@@ -1643,8 +1660,31 @@ export function mountMobileApp(host: HTMLElement): void {
                   );
                   return false;
                 }
+                if (!vault.snapshot().quickUnlockReady) {
+                  if (vault.unlocked) {
+                    const saved = await vault.saveQuickUnlock();
+                    if (!saved) {
+                      toast(
+                        "Quick unlock couldn't be saved on this phone.",
+                        "warning",
+                      );
+                      return false;
+                    }
+                    toast(
+                      "Quick unlock enabled — fingerprint will unlock the vault",
+                      "success",
+                    );
+                  } else {
+                    toast(
+                      "Unlock the vault once to turn on fingerprint unlock.",
+                      "warning",
+                    );
+                    return false;
+                  }
+                }
                 return true;
               }),
+              "row",
             ),
             settingsCard(
               "eye",
@@ -1663,6 +1703,7 @@ export function mountMobileApp(host: HTMLElement): void {
                 }
                 return true;
               }),
+              "row",
             ),
             settingsCard(
               "clipboard",
@@ -1683,6 +1724,7 @@ export function mountMobileApp(host: HTMLElement): void {
                 await syncClipboardWatch();
                 return true;
               }),
+              "row",
             ),
             vaultCard(ctx, vault.vaultId),
             el("button", {
