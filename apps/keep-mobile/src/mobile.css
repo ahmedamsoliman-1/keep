@@ -1915,8 +1915,16 @@ html.mobile body {
 /* --- connect ------------------------------------------------------------ */
 
 .km-app[data-state="connect"] .km-main {
-  padding-top: 0;
-  padding-bottom: calc(28px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  padding-top: calc(24px + env(safe-area-inset-top));
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
+.km-app[data-state="connect"] .km-connect {
+  width: 100%;
+  margin-block: auto;
+  padding-bottom: 8px;
 }
 
 .km-connect {

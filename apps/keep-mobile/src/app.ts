@@ -1282,10 +1282,16 @@ export function mountMobileApp(host: HTMLElement): void {
         await beginPairing(controller);
       } catch (caught) {
         if (!controller.signal.aborted) {
-          status.textContent = describeError(
-            caught,
-            "Pairing could not be started.",
-          );
+          console.error("Keep pairing failed", caught);
+          const detail =
+            caught instanceof Error
+              ? caught.message
+              : typeof caught === "string"
+                ? caught
+                : "";
+          status.textContent =
+            describeError(caught, "") ||
+            `Pairing could not be started${detail ? `: ${detail}` : "."}`;
         }
       } finally {
         pairing = null;
