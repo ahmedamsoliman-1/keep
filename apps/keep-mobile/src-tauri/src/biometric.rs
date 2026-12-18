@@ -1,6 +1,6 @@
 use tauri::{
     plugin::{Builder, TauriPlugin},
-    AppHandle, Runtime, State,
+    AppHandle, Manager, Runtime, State,
 };
 
 #[cfg(target_os = "android")]
