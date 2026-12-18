@@ -140,5 +140,6 @@ jobs:
             artifacts/Keep-Android-universal.apk \
             artifacts/Keep-Android-universal.apk.sha256 \
             --target "$GITHUB_SHA" \
+            --latest \
             --title "Keep for Android ${VERSION}" \
             --notes "Automatic build from ${GITHUB_SHA:0:7} on main."
