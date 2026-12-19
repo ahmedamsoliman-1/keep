@@ -12,6 +12,7 @@
     "lint": "turbo lint",
     "typecheck": "turbo typecheck",
     "test": "turbo test",
+    "test:raff-publish": "node --test scripts/raff-publish.test.mjs",
     "test:e2e": "playwright test",
     "emulators": "firebase emulators:start --config firebase/firebase.json",
     "format": "prettier --write .",

@@ -58,6 +58,10 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     environment: vscode-release
+    env:
+      RAFF_BASE_URL: ${{ vars.RAFF_BASE_URL || 'https://raff.aamsdn.space' }}
+      RAFF_ENABLED: ${{ secrets.RAFF_PUBLISH_TOKEN != '' }}
+      RAFF_PRODUCT_SLUG: keep
     defaults:
       run:
         working-directory: apps/vscode-extension
@@ -158,6 +162,24 @@ jobs:
             exit 0
           fi
           pnpm dlx ovsx publish "${{ steps.publish.outputs.vsix }}" -p "$OVSX_PAT"
+
+      - name: Publish to Raff (best effort)
+        if: env.RAFF_ENABLED == 'true'
+        continue-on-error: true
+        working-directory: .
+        shell: bash
+        env:
+          RAFF_PUBLISH_TOKEN: ${{ secrets.RAFF_PUBLISH_TOKEN }}
+        run: |
+          channel="stable"
+          if [ "${{ steps.meta.outputs.channel }}" = "pre-release" ]; then
+            channel="beta"
+          fi
+          node scripts/raff-publish.mjs \
+            --version "${{ steps.publish.outputs.version }}" \
+            --channel "$channel" \
+            --notes "Keep for VS Code ${{ steps.publish.outputs.version }} ($channel)." \
+            --artifact "apps/vscode-extension/${{ steps.publish.outputs.vsix }}:vscode:vsix:universal"
 
       - name: Commit the version bump back to the default branch
         working-directory: .

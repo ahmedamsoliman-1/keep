@@ -218,6 +218,10 @@ jobs:
   publish:
     needs: [macos, windows, android]
     runs-on: ubuntu-latest
+    env:
+      RAFF_BASE_URL: ${{ vars.RAFF_BASE_URL || 'https://raff.aamsdn.space' }}
+      RAFF_ENABLED: ${{ secrets.RAFF_PUBLISH_TOKEN != '' }}
+      RAFF_PRODUCT_SLUG: keep
     steps:
       - uses: actions/checkout@v5
         with:
@@ -254,3 +258,42 @@ jobs:
             --verify-tag \
             --generate-notes \
             --title "Keep ${RELEASE_TAG#keep-v}"
+
+      - name: Publish to Raff (best effort)
+        if: env.RAFF_ENABLED == 'true'
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RAFF_PUBLISH_TOKEN: ${{ secrets.RAFF_PUBLISH_TOKEN }}
+        run: |
+          version="${RELEASE_TAG#keep-v}"
+          notes_file="$(mktemp)"
+          if ! gh release view "$RELEASE_TAG" --json body -q .body > "$notes_file" 2>/dev/null; then
+            printf 'Keep %s\n' "$version" > "$notes_file"
+          fi
+
+          flags=()
+          case "$version" in
+            *-alpha*|*-beta*|*-rc*|*-nightly*) flags+=(--prerelease) ;;
+          esac
+
+          artifacts=()
+          for file in release/*.dmg release/*.exe release/*.msi release/*.apk; do
+            [ -f "$file" ] || continue
+            base="$(basename "$file")"
+            case "$base" in
+              *.dmg) artifacts+=(--artifact "$file:macos:dmg:arm64") ;;
+              *.exe) artifacts+=(--artifact "$file:windows:exe:x64") ;;
+              *.msi) artifacts+=(--artifact "$file:windows:msi:x64") ;;
+              *.apk) artifacts+=(--artifact "$file:android:apk:universal") ;;
+            esac
+          done
+
+          node scripts/raff-publish.mjs \
+            --version "$version" \
+            --channel stable \
+            "${flags[@]}" \
+            --notes-file "$notes_file" \
+            --checksums-file release/SHA256SUMS.txt \
+            "${artifacts[@]}"

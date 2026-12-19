@@ -23,6 +23,10 @@ jobs:
     runs-on: ubuntu-latest
     environment: native-release
     timeout-minutes: 45
+    env:
+      RAFF_BASE_URL: ${{ vars.RAFF_BASE_URL || 'https://raff.aamsdn.space' }}
+      RAFF_ENABLED: ${{ secrets.RAFF_PUBLISH_TOKEN != '' }}
+      RAFF_PRODUCT_SLUG: keep
 
     steps:
       - name: Check out repository
@@ -143,3 +147,17 @@ jobs:
             --latest \
             --title "Keep for Android ${VERSION}" \
             --notes "Automatic build from ${GITHUB_SHA:0:7} on main."
+
+      - name: Publish to Raff (best effort)
+        if: env.RAFF_ENABLED == 'true'
+        continue-on-error: true
+        shell: bash
+        env:
+          RAFF_PUBLISH_TOKEN: ${{ secrets.RAFF_PUBLISH_TOKEN }}
+        run: |
+          node scripts/raff-publish.mjs \
+            --version "$VERSION" \
+            --channel beta \
+            --notes "Automatic build from ${GITHUB_SHA:0:7} on main." \
+            --checksums-file artifacts/Keep-Android-universal.apk.sha256 \
+            --artifact "artifacts/Keep-Android-universal.apk:android:apk:universal"
