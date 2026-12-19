@@ -1,0 +1,113 @@
+name: Publish VS Code VSIX to Raff
+
+# Packages the VS Code extension and uploads the VSIX to Raff without touching
+# the Marketplace. No VSCE_PAT is needed; it uses the Raff publish token in the
+# native-release environment (the same token the Android/native workflows use).
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Raff channel (auto = beta for an odd minor, stable for an even minor)
+        required: true
+        type: choice
+        options:
+          - auto
+          - stable
+          - beta
+        default: auto
+      replace:
+        description: Replace an existing VSIX with the same filename
+        required: false
+        type: boolean
+        default: false
+      dry_run:
+        description: Validate and print the plan without uploading
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: raff-vscode-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Package and publish VSIX
+    runs-on: ubuntu-latest
+    environment: native-release
+    env:
+      RAFF_BASE_URL: ${{ vars.RAFF_BASE_URL || 'https://raff.aamsdn.space' }}
+      RAFF_PRODUCT_SLUG: keep
+    steps:
+      - name: Check out the extension
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify and package
+        id: package
+        working-directory: apps/vscode-extension
+        shell: bash
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          pnpm run lint
+          pnpm run typecheck
+          pnpm run test
+          pnpm run build
+          vsix="keep-vscode-${version}.vsix"
+          pnpm exec vsce package --no-dependencies -o "$vsix"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "vsix=$vsix" >> "$GITHUB_OUTPUT"
+          echo "Packaged $vsix"
+
+      - name: Upload VSIX artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: keep-vscode-${{ steps.package.outputs.version }}
+          path: apps/vscode-extension/${{ steps.package.outputs.vsix }}
+          if-no-files-found: error
+
+      - name: Publish VSIX to Raff
+        shell: bash
+        env:
+          RAFF_PUBLISH_TOKEN: ${{ secrets.RAFF_PUBLISH_TOKEN }}
+        run: |
+          version="${{ steps.package.outputs.version }}"
+          channel="${{ inputs.channel }}"
+          if [ "$channel" = "auto" ]; then
+            minor="$(echo "$version" | cut -d. -f2)"
+            if [ $((minor % 2)) -eq 1 ]; then
+              channel="beta"
+            else
+              channel="stable"
+            fi
+          fi
+
+          flags=()
+          if [ "${{ inputs.replace }}" = "true" ]; then flags+=(--replace); fi
+          if [ "${{ inputs.dry_run }}" = "true" ]; then flags+=(--dry-run); fi
+
+          node scripts/raff-publish.mjs \
+            --version "$version" \
+            --channel "$channel" \
+            --notes "Keep for VS Code ${version} packaged for Raff." \
+            "${flags[@]}" \
+            --artifact "apps/vscode-extension/${{ steps.package.outputs.vsix }}:vscode:vsix:universal"
