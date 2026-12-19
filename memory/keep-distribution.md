@@ -44,7 +44,7 @@ updated: 2026-12-19
   be reused.
 - 2026-12-19: Keep's `scripts/raff-publish.mjs` now uses Raff's signed direct
   upload (`POST /api/admin/uploads` -> PUT to GCS -> `POST
-  /api/admin/uploads/complete`) instead of multipart, which Vercel rejects
+/api/admin/uploads/complete`) instead of multipart, which Vercel rejects
   above 4.5 MB. The multipart path remains only as the local-storage fallback.
   Eight mock tests pass (`pnpm test:raff-publish`). Retry `0.3.5` with the
   manual **Publish release to Raff** workflow after pushing; `MAX_UPLOAD_MB`
