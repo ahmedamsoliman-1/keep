@@ -55,3 +55,13 @@ updated: 2026-12-19
   `Authorization: Bearer x` a missing route returns Next.js 404 HTML. Redeploy
   Raff from `main` (commit `2a83879` or later) and verify the route answers 401
   `Invalid API token`. The Keep publisher now explains this case; 9 mock tests.
+- 2026-12-19: The macOS job was cancelled before any step because GitHub
+  reported `macos-14-arm64-us-default` is not supported for this repo. Switched
+  the macOS job to `macos-13` and a universal build
+  (`universal-apple-darwin`), producing
+  `Keep-Clipboard-macOS-universal.dmg` with arch `universal`. The native
+  `publish` job now declares `environment: native-release` so it can read
+  `RAFF_PUBLISH_TOKEN`. Windows needs the environment variable
+  `KEEP_WINDOWS_RELEASE_APPROVED=true` plus the environment secrets
+  `WINDOWS_CERTIFICATE_BASE64` and `WINDOWS_CERTIFICATE_PASSWORD`; VS Code needs
+  `RAFF_PUBLISH_TOKEN` in `vscode-release`.
