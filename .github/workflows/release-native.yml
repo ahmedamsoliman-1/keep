@@ -277,22 +277,34 @@ jobs:
             *-alpha*|*-beta*|*-rc*|*-nightly*) flags+=(--prerelease) ;;
           esac
 
+          # Android beta builds are published by android-auto-release.yml. A
+          # tagged release can still carry an APK for GitHub, but its mobile
+          # version differs from the desktop tag, so keep it out of the Raff
+          # stable release until the versions align.
           artifacts=()
-          for file in release/*.dmg release/*.exe release/*.msi release/*.apk; do
+          for file in release/*.dmg release/*.exe release/*.msi; do
             [ -f "$file" ] || continue
             base="$(basename "$file")"
             case "$base" in
               *.dmg) artifacts+=(--artifact "$file:macos:dmg:arm64") ;;
               *.exe) artifacts+=(--artifact "$file:windows:exe:x64") ;;
               *.msi) artifacts+=(--artifact "$file:windows:msi:x64") ;;
-              *.apk) artifacts+=(--artifact "$file:android:apk:universal") ;;
             esac
           done
+
+          checksum_args=()
+          if [ -f release/SHA256SUMS.txt ]; then
+            checksum_file="$(mktemp)"
+            grep -v 'Keep-Android-universal.apk' release/SHA256SUMS.txt > "$checksum_file" || true
+            if [ -s "$checksum_file" ]; then
+              checksum_args+=(--checksums-file "$checksum_file")
+            fi
+          fi
 
           node scripts/raff-publish.mjs \
             --version "$version" \
             --channel stable \
             "${flags[@]}" \
             --notes-file "$notes_file" \
-            --checksums-file release/SHA256SUMS.txt \
+            "${checksum_args[@]}" \
             "${artifacts[@]}"
