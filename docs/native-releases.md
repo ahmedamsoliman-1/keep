@@ -28,7 +28,13 @@ when a named release is wanted.
 
 ## Release assets
 
-- `Keep-Clipboard-macOS-arm64.dmg`
+The macOS build runs on `macos-13` and produces a universal binary. The
+`macos-14` arm64 runner configuration is not available for this repository
+(GitHub reports `macos-14-arm64-us-default` as unsupported), so the workflow
+cross-builds the `aarch64-apple-darwin` and `x86_64-apple-darwin` targets and
+bundles one universal dmg.
+
+- `Keep-Clipboard-macOS-universal.dmg` (Intel + Apple Silicon)
 - `Keep-Clipboard-Windows-x64-Setup.exe`
 - `Keep-Clipboard-Windows-x64.msi`
 - `Keep-Android-universal.apk`

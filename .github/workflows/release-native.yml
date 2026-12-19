@@ -37,7 +37,7 @@ jobs:
 
   macos:
     needs: validate
-    runs-on: macos-14
+    runs-on: macos-13
     environment: native-release
     steps:
       - uses: actions/checkout@v5
@@ -52,17 +52,17 @@ jobs:
           version: 11.9.0
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-apple-darwin
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter keep-desktop typecheck
       - uses: tauri-apps/tauri-action@v1
         with:
           projectPath: apps/keep-desktop
-          args: --target aarch64-apple-darwin
+          args: --target universal-apple-darwin
       - uses: actions/upload-artifact@v4
         with:
-          name: keep-clipboard-macos-arm64
-          path: apps/keep-desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
+          name: keep-clipboard-macos-universal
+          path: apps/keep-desktop/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
           if-no-files-found: error
 
   windows:
@@ -235,12 +235,12 @@ jobs:
         shell: bash
         run: |
           mkdir release
-          mac_dmg=$(find artifacts/keep-clipboard-macos-arm64 -type f -name '*.dmg' -print -quit)
+          mac_dmg=$(find artifacts/keep-clipboard-macos-universal -type f -name '*.dmg' -print -quit)
           win_exe=$(find artifacts/keep-clipboard-windows-x64 -type f -name '*.exe' -print -quit 2>/dev/null || true)
           win_msi=$(find artifacts/keep-clipboard-windows-x64 -type f -name '*.msi' -print -quit 2>/dev/null || true)
           android_apk=$(find artifacts/keep-android -type f -name '*.apk' -print -quit)
           test -n "$mac_dmg" && test -n "$android_apk"
-          cp "$mac_dmg" release/Keep-Clipboard-macOS-arm64.dmg
+          cp "$mac_dmg" release/Keep-Clipboard-macOS-universal.dmg
           if [ -n "$win_exe" ]; then cp "$win_exe" release/Keep-Clipboard-Windows-x64-Setup.exe; fi
           if [ -n "$win_msi" ]; then cp "$win_msi" release/Keep-Clipboard-Windows-x64.msi; fi
           cp "$android_apk" release/Keep-Android-universal.apk
@@ -287,7 +287,7 @@ jobs:
             [ -f "$file" ] || continue
             base="$(basename "$file")"
             case "$base" in
-              *.dmg) artifacts+=(--artifact "$file:macos:dmg:arm64") ;;
+              *.dmg) artifacts+=(--artifact "$file:macos:dmg:universal") ;;
               *.exe) artifacts+=(--artifact "$file:windows:exe:x64") ;;
               *.msi) artifacts+=(--artifact "$file:windows:msi:x64") ;;
             esac
