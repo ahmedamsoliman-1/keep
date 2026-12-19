@@ -39,6 +39,8 @@ const state = {
   creates: 0,
   uploads: 0,
   deletes: 0,
+  pending: new Map(),
+  directDisabled: false,
 };
 
 let base;
@@ -57,6 +59,8 @@ function resetState() {
   state.creates = 0;
   state.uploads = 0;
   state.deletes = 0;
+  state.pending.clear();
+  state.directDisabled = false;
 }
 
 function productPayload() {
@@ -106,6 +110,16 @@ const server = createServer(async (req, res) => {
     return send(res, 404, { error: "Product not found" });
   }
 
+  const mockUpload = /^\/mock-upload\/([^/]+)$/.exec(url.pathname);
+  if (req.method === "PUT" && mockUpload) {
+    const pending = state.pending.get(mockUpload[1]);
+    if (!pending) return send(res, 404, { error: "Unknown upload" });
+    const raw = await readBody(req);
+    pending.size = raw.length;
+    pending.uploaded = true;
+    return send(res, 200, { ok: true });
+  }
+
   if (req.headers.authorization !== `Bearer ${TOKEN}`) {
     return send(res, 401, { error: "Missing token" });
   }
@@ -132,14 +146,78 @@ const server = createServer(async (req, res) => {
     return send(res, 201, { release });
   }
 
-  const uploadMatch = /^\/api\/v1\/releases\/([^/]+)\/artifacts$/.exec(
-    url.pathname,
-  );
-  if (req.method === "POST" && uploadMatch) {
-    const release = state.releases.find((item) => item.id === uploadMatch[1]);
+  if (req.method === "POST" && url.pathname === "/api/admin/uploads") {
+    const body = JSON.parse((await readBody(req)).toString("utf8"));
+    const release = state.releases.find((item) => item.id === body.releaseId);
     if (!release) return send(res, 404, { error: "Release not found" });
 
+    if (state.directDisabled) {
+      return send(res, 200, {
+        direct: false,
+        uploadUrl: null,
+        uploadToken: null,
+        contentType: "application/octet-stream",
+        completeUrl: `${base}/api/admin/uploads/complete`,
+      });
+    }
+
+    const token = `u${state.pending.size + 1}`;
+    state.pending.set(token, {
+      release,
+      filename: body.filename,
+      size: body.size,
+      sha256: body.sha256,
+      kind: body.kind,
+      platform: body.platform,
+      arch: body.arch,
+      contentType: "application/octet-stream",
+      uploaded: false,
+    });
+
+    return send(res, 200, {
+      direct: true,
+      uploadUrl: `${base}/mock-upload/${token}`,
+      uploadToken: token,
+      contentType: "application/octet-stream",
+      expiresIn: 1800,
+      completeUrl: `${base}/api/admin/uploads/complete`,
+    });
+  }
+
+  if (req.method === "POST" && url.pathname === "/api/admin/uploads/complete") {
+    const body = JSON.parse((await readBody(req)).toString("utf8"));
+    const pending = state.pending.get(body.uploadToken);
+    if (!pending) return send(res, 404, { error: "Unknown upload token" });
+    if (!pending.uploaded) {
+      return send(res, 400, { error: "Uploaded file not found" });
+    }
+
+    const artifact = {
+      id: `a${state.uploads + 1}`,
+      releaseId: pending.release.id,
+      productId: "p1",
+      kind: pending.kind,
+      platform: pending.platform,
+      arch: pending.arch,
+      filename: pending.filename,
+      contentType: pending.contentType,
+      size: pending.size,
+      sha256: pending.sha256,
+      downloads: 0,
+      createdAt: new Date().toISOString(),
+    };
+    pending.release.artifacts.push(artifact);
+    state.pending.delete(body.uploadToken);
+    state.uploads += 1;
+    return send(res, 201, { artifact });
+  }
+
+  if (req.method === "POST" && url.pathname === "/api/admin/artifacts") {
     const raw = await readBody(req);
+    const releaseId = multipartField(raw, "releaseId");
+    const release = state.releases.find((item) => item.id === releaseId);
+    if (!release) return send(res, 404, { error: "Release not found" });
+
     const filename = /filename="([^"]+)"/.exec(raw.toString("latin1"))?.[1];
     if (!filename) return send(res, 400, { error: "file is required" });
 
@@ -371,4 +449,21 @@ test("missing token fails before any request", async () => {
   assert.equal(result.status, 1);
   assert.match(result.stderr, /RAFF_PUBLISH_TOKEN is not set/);
   assert.equal(state.requests.length, 0);
+});
+
+test("falls back to multipart when direct upload is unavailable", async () => {
+  state.directDisabled = true;
+  const result = await run([
+    "--version",
+    "0.3.43",
+    "--channel",
+    "stable",
+    "--artifact",
+    "Keep-Android-universal.apk:android:apk:universal",
+  ]);
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(state.uploads, 1);
+  assert.equal(state.releases[0].artifacts.length, 1);
+  assert.match(result.stderr, /falling back to multipart/);
 });

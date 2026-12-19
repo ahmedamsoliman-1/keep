@@ -36,3 +36,16 @@ updated: 2026-12-19
   Plan rewritten at `raff/docs/keep-migration-plan.md`. Phase 0 (Raff `keep`
   product + token in `native-release`/`vscode-release`, fix the Android release)
   and Phase 2 (website) remain. No real publish attempted.
+- 2026-12-19: Raff is deployed on Vercel. Vercel Functions cap request bodies at
+  4.5 MB (20 MiB beta), so the 70.5 MB Android APK gets a 413 before Raff's
+  `MAX_UPLOAD_MB` check. Raising `MAX_UPLOAD_MB` cannot fix it. A real publish
+  needs presigned direct-to-GCS uploads, a Raff-side GitHub asset import, or a
+  container deployment. The empty Raff release `0.3.5` already exists and can
+  be reused.
+- 2026-12-19: Keep's `scripts/raff-publish.mjs` now uses Raff's signed direct
+  upload (`POST /api/admin/uploads` -> PUT to GCS -> `POST
+  /api/admin/uploads/complete`) instead of multipart, which Vercel rejects
+  above 4.5 MB. The multipart path remains only as the local-storage fallback.
+  Eight mock tests pass (`pnpm test:raff-publish`). Retry `0.3.5` with the
+  manual **Publish release to Raff** workflow after pushing; `MAX_UPLOAD_MB`
+  can stay at 512.

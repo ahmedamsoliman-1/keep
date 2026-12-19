@@ -284,9 +284,10 @@ async function httpJson(
   );
 }
 
-async function uploadArtifact(releaseId, artifact, token) {
+async function uploadMultipart(releaseId, artifact, token) {
   const blob = await openAsBlob(artifact.file);
   const form = new FormData();
+  form.append("releaseId", releaseId);
   form.append("file", blob, artifact.filename);
   form.append("kind", artifact.kind);
   form.append("platform", artifact.platform);
@@ -294,15 +295,12 @@ async function uploadArtifact(releaseId, artifact, token) {
 
   let response;
   try {
-    response = await fetch(
-      `${baseUrl}/api/v1/releases/${releaseId}/artifacts`,
-      {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-        body: form,
-        signal: AbortSignal.timeout(DEFAULT_UPLOAD_TIMEOUT_MS),
-      },
-    );
+    response = await fetch(`${baseUrl}/api/admin/artifacts`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: form,
+      signal: AbortSignal.timeout(DEFAULT_UPLOAD_TIMEOUT_MS),
+    });
   } catch (error) {
     throw new Error(
       `upload of ${artifact.filename} failed: ${error?.message ?? "network error"}`,
@@ -328,7 +326,7 @@ async function uploadArtifact(releaseId, artifact, token) {
     }
     if (response.status === 413) {
       fail(
-        "Raff rejected the file as too large (413). Check MAX_UPLOAD_MB on the server.",
+        "The host rejected the file as too large (413). Serverless hosts such as Vercel cap request bodies at 4.5 MB; the multipart path is only for small files. Direct-to-GCS upload is required for large artifacts.",
       );
     }
     throw new Error(
@@ -344,6 +342,98 @@ async function uploadArtifact(releaseId, artifact, token) {
   return data.artifact;
 }
 
+/**
+ * Reserve a signed GCS upload, PUT the file straight to storage, then register
+ * the artifact. This bypasses serverless request-body limits entirely.
+ * Returns null when the server uses the local storage driver.
+ */
+async function uploadDirect(releaseId, artifact, token) {
+  const presign = await httpJson("POST", "/api/admin/uploads", {
+    token,
+    body: {
+      releaseId,
+      filename: artifact.filename,
+      size: artifact.size,
+      sha256: artifact.sha256,
+      kind: artifact.kind,
+      platform: artifact.platform,
+      arch: artifact.arch,
+    },
+  });
+
+  if (!presign.ok) {
+    if (presign.status === 401) {
+      fail("Raff rejected the token (401). Check RAFF_PUBLISH_TOKEN.");
+    }
+    if (presign.status === 403) {
+      fail("Raff token lacks the publish scope (403).");
+    }
+    throw new Error(
+      `could not reserve an upload for ${artifact.filename} (HTTP ${presign.status}): ${errorMessage(presign)}`,
+    );
+  }
+
+  const { direct, uploadUrl, uploadToken, contentType } = presign.data ?? {};
+  if (!direct || !uploadUrl || !uploadToken) {
+    warn(
+      `direct upload is unavailable for ${artifact.filename}; falling back to multipart (small files only)`,
+    );
+    return null;
+  }
+
+  const blob = await openAsBlob(artifact.file);
+  let put;
+  try {
+    put = await fetch(uploadUrl, {
+      method: "PUT",
+      headers: { "Content-Type": contentType || "application/octet-stream" },
+      body: blob,
+      signal: AbortSignal.timeout(DEFAULT_UPLOAD_TIMEOUT_MS),
+    });
+  } catch (error) {
+    throw new Error(
+      `direct upload of ${artifact.filename} failed: ${error?.message ?? "network error"}`,
+    );
+  }
+
+  if (!put.ok) {
+    const detail = await put.text().catch(() => "");
+    throw new Error(
+      `storage rejected ${artifact.filename} (HTTP ${put.status}): ${detail.slice(0, 300) || "no response body"}`,
+    );
+  }
+
+  let lastError;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    const complete = await httpJson("POST", "/api/admin/uploads/complete", {
+      token,
+      body: { uploadToken },
+    });
+    if (complete.ok) {
+      if (!complete.data?.artifact) {
+        throw new Error(
+          `finalizing ${artifact.filename} returned no artifact metadata`,
+        );
+      }
+      return complete.data.artifact;
+    }
+
+    if (complete.status === 401) {
+      fail("Raff rejected the token (401). Check RAFF_PUBLISH_TOKEN.");
+    }
+    if (complete.status === 403) {
+      fail("Raff token lacks the publish scope (403).");
+    }
+
+    lastError = new Error(
+      `could not finalize ${artifact.filename} (HTTP ${complete.status}): ${errorMessage(complete)}`,
+    );
+    if (complete.status < 500 || attempt === 3) throw lastError;
+    await sleep(1000 * attempt);
+  }
+  throw lastError;
+}
+
 async function loadReleaseArtifacts(releaseId, token) {
   const result = await httpJson("GET", `/api/v1/releases/${releaseId}`);
   if (!result.ok) return [];
@@ -356,7 +446,9 @@ async function uploadWithRetry(releaseId, artifact, token) {
   let lastError;
   for (let attempt = 1; attempt <= 2; attempt += 1) {
     try {
-      return await uploadArtifact(releaseId, artifact, token);
+      const direct = await uploadDirect(releaseId, artifact, token);
+      if (direct) return direct;
+      return await uploadMultipart(releaseId, artifact, token);
     } catch (error) {
       lastError = error;
       await sleep(2000);
