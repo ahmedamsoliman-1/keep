@@ -1,0 +1,153 @@
+name: Publish release to Raff
+
+# Re-publishes an existing GitHub release to Raff without rebuilding anything.
+# Use it to backfill a release that predates the Raff CI steps, or to retry a
+# failed Raff upload. The GitHub release is only read, never changed.
+#
+# Requires the RAFF_PUBLISH_TOKEN secret in the native-release environment.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: GitHub release tag (for example keep-android-v0.3.2 or keep-v0.2.0)
+        required: true
+        type: string
+      version:
+        description: Raff version override (default derived from the tag)
+        required: false
+        type: string
+      channel:
+        description: Raff channel (auto = beta for keep-android-v*, stable for keep-v*)
+        required: true
+        type: choice
+        options:
+          - auto
+          - stable
+          - beta
+          - alpha
+          - nightly
+        default: auto
+      replace:
+        description: Replace artifacts that already exist with the same filename
+        required: false
+        type: boolean
+        default: false
+      dry_run:
+        description: Validate and print the plan without uploading
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: raff-publish-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish existing release
+    runs-on: ubuntu-latest
+    environment: native-release
+    env:
+      RAFF_BASE_URL: ${{ vars.RAFF_BASE_URL || 'https://raff.aamsdn.space' }}
+      RAFF_PRODUCT_SLUG: keep
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out the publisher from the default branch
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Download release assets
+        shell: bash
+        run: |
+          mkdir -p raff-assets
+          gh release download "${{ inputs.tag }}" --dir raff-assets
+
+      - name: Publish to Raff
+        shell: bash
+        env:
+          RAFF_PUBLISH_TOKEN: ${{ secrets.RAFF_PUBLISH_TOKEN }}
+        run: |
+          tag="${{ inputs.tag }}"
+          version="${{ inputs.version }}"
+          if [ -z "$version" ]; then
+            version="${tag#keep-android-v}"
+            version="${version#keep-v}"
+            version="${version#v}"
+          fi
+          if [ "$version" = "$tag" ]; then
+            echo "Could not derive a version from tag '$tag'; set the version input." >&2
+            exit 1
+          fi
+
+          channel="${{ inputs.channel }}"
+          if [ "$channel" = "auto" ]; then
+            case "$tag" in
+              keep-android-v*) channel="beta" ;;
+              keep-v*) channel="stable" ;;
+              *)
+                echo "Cannot infer a channel for '$tag'; set the channel input." >&2
+                exit 1
+                ;;
+            esac
+          fi
+
+          notes_file="$(mktemp)"
+          if ! gh release view "$tag" --json body -q .body > "$notes_file" 2>/dev/null; then
+            printf 'Keep %s\n' "$version" > "$notes_file"
+          fi
+
+          checksums_file=""
+          if [ -f raff-assets/SHA256SUMS.txt ]; then
+            checksums_file="raff-assets/SHA256SUMS.txt"
+          else
+            checksums_file="$(find raff-assets -maxdepth 1 -name '*.sha256' -print -quit)"
+          fi
+
+          flags=()
+          if [ "${{ inputs.dry_run }}" = "true" ]; then flags+=(--dry-run); fi
+          if [ "${{ inputs.replace }}" = "true" ]; then flags+=(--replace); fi
+          case "$version" in
+            *-alpha*|*-beta*|*-rc*|*-nightly*) flags+=(--prerelease) ;;
+          esac
+
+          artifacts=()
+          for file in raff-assets/*.dmg raff-assets/*.exe raff-assets/*.msi raff-assets/*.apk raff-assets/*.vsix; do
+            [ -f "$file" ] || continue
+            base="$(basename "$file")"
+            case "$base" in
+              *.dmg) artifacts+=(--artifact "$file:macos:dmg:arm64") ;;
+              *.exe) artifacts+=(--artifact "$file:windows:exe:x64") ;;
+              *.msi) artifacts+=(--artifact "$file:windows:msi:x64") ;;
+              *.apk) artifacts+=(--artifact "$file:android:apk:universal") ;;
+              *.vsix) artifacts+=(--artifact "$file:vscode:vsix:universal") ;;
+            esac
+          done
+
+          if [ "${#artifacts[@]}" -eq 0 ]; then
+            echo "No recognised artifacts in release '$tag'." >&2
+            exit 1
+          fi
+
+          args=(
+            --version "$version"
+            --channel "$channel"
+            --notes-file "$notes_file"
+            "${flags[@]}"
+            "${artifacts[@]}"
+          )
+          if [ -n "$checksums_file" ]; then
+            args+=(--checksums-file "$checksums_file")
+          fi
+
+          node scripts/raff-publish.mjs "${args[@]}"

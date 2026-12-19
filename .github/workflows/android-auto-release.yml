@@ -25,7 +25,6 @@ jobs:
     timeout-minutes: 45
     env:
       RAFF_BASE_URL: ${{ vars.RAFF_BASE_URL || 'https://raff.aamsdn.space' }}
-      RAFF_ENABLED: ${{ secrets.RAFF_PUBLISH_TOKEN != '' }}
       RAFF_PRODUCT_SLUG: keep
 
     steps:
@@ -148,8 +147,8 @@ jobs:
             --title "Keep for Android ${VERSION}" \
             --notes "Automatic build from ${GITHUB_SHA:0:7} on main."
 
+      # Runs even without a token so the log says why it cannot publish.
       - name: Publish to Raff (best effort)
-        if: env.RAFF_ENABLED == 'true'
         continue-on-error: true
         shell: bash
         env:
