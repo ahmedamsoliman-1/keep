@@ -65,3 +65,8 @@ updated: 2026-12-19
   `KEEP_WINDOWS_RELEASE_APPROVED=true` plus the environment secrets
   `WINDOWS_CERTIFICATE_BASE64` and `WINDOWS_CERTIFICATE_PASSWORD`; VS Code needs
   `RAFF_PUBLISH_TOKEN` in `vscode-release`.
+- 2026-12-19: Added `.github/workflows/raff-vscode.yml`: packages the VS Code
+  extension and uploads the VSIX to Raff only, with no Marketplace publish and
+  no `VSCE_PAT`. It uses the existing `RAFF_PUBLISH_TOKEN` in `native-release`.
+  Channel `auto` maps an even minor to `stable` and an odd minor to `beta`
+  (0.4.1 -> stable). The VSIX is also saved as a workflow artifact.
