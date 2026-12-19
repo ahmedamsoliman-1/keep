@@ -127,9 +127,20 @@ jobs:
             printf 'Keep %s\n' "$version" > "$notes_file"
           fi
 
+          include_apk="false"
+          case "$tag" in
+            keep-android-v*) include_apk="true" ;;
+          esac
+
           checksums_file=""
           if [ -f raff-assets/SHA256SUMS.txt ]; then
-            checksums_file="raff-assets/SHA256SUMS.txt"
+            checksums_file="$(mktemp)"
+            if [ "$include_apk" = "true" ]; then
+              cp raff-assets/SHA256SUMS.txt "$checksums_file"
+            else
+              grep -v 'Keep-Android-universal.apk' raff-assets/SHA256SUMS.txt > "$checksums_file" || true
+            fi
+            if [ ! -s "$checksums_file" ]; then checksums_file=""; fi
           else
             checksums_file="$(find raff-assets -maxdepth 1 -name '*.sha256' -print -quit)"
           fi
@@ -149,7 +160,11 @@ jobs:
               *.dmg) artifacts+=(--artifact "$file:macos:dmg:arm64") ;;
               *.exe) artifacts+=(--artifact "$file:windows:exe:x64") ;;
               *.msi) artifacts+=(--artifact "$file:windows:msi:x64") ;;
-              *.apk) artifacts+=(--artifact "$file:android:apk:universal") ;;
+              *.apk)
+                if [ "$include_apk" = "true" ]; then
+                  artifacts+=(--artifact "$file:android:apk:universal")
+                fi
+                ;;
               *.vsix) artifacts+=(--artifact "$file:vscode:vsix:universal") ;;
             esac
           done

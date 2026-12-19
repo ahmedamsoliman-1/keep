@@ -218,6 +218,7 @@ jobs:
   publish:
     needs: [macos, windows, android]
     runs-on: ubuntu-latest
+    environment: native-release
     env:
       RAFF_BASE_URL: ${{ vars.RAFF_BASE_URL || 'https://raff.aamsdn.space' }}
       RAFF_PRODUCT_SLUG: keep
