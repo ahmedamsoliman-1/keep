@@ -1,0 +1,163 @@
+name: Android auto release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/keep-mobile/**"
+      - "packages/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/android-auto-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-auto-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-release:
+    name: Build signed APK and publish
+    runs-on: ubuntu-latest
+    environment: native-release
+    timeout-minutes: 45
+    env:
+      RAFF_BASE_URL: ${{ vars.RAFF_BASE_URL || 'https://raff.aamsdn.space' }}
+      RAFF_ENABLED: ${{ secrets.RAFF_PUBLISH_TOKEN != '' }}
+      RAFF_PRODUCT_SLUG: keep
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+
+      - name: Install Android SDK components
+        shell: bash
+        run: |
+          sdkmanager \
+            "platform-tools" \
+            "platforms;android-35" \
+            "platforms;android-36" \
+            "build-tools;35.0.0" \
+            "build-tools;36.0.0" \
+            "ndk;27.2.12479018"
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Stamp auto version
+        id: version
+        shell: bash
+        run: |
+          export VERSION="0.3.${GITHUB_RUN_NUMBER}"
+          node - <<'NODE'
+          const fs = require("fs");
+          const version = process.env.VERSION;
+          for (const file of [
+            "apps/keep-mobile/package.json",
+            "apps/keep-mobile/src-tauri/tauri.conf.json",
+          ]) {
+            const json = JSON.parse(fs.readFileSync(file, "utf8"));
+            json.version = version;
+            fs.writeFileSync(file, JSON.stringify(json, null, 2) + "\n");
+          }
+          NODE
+          python3 - <<'PY'
+          import os, pathlib, re
+          version = os.environ["VERSION"]
+          path = pathlib.Path("apps/keep-mobile/src-tauri/Cargo.toml")
+          text = path.read_text()
+          path.write_text(re.sub(r'^version = ".*"', f'version = "{version}"', text, count=1, flags=re.M))
+          PY
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "code=$((30000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Android release keystore
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "ANDROID_KEYSTORE_BASE64 is not configured" >&2
+            exit 1
+          fi
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/keep-android-release.jks"
+          chmod 600 "$RUNNER_TEMP/keep-android-release.jks"
+
+      - name: Build signed universal APK
+        working-directory: apps/keep-mobile
+        env:
+          NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/keep-android-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_VERSION_CODE: ${{ steps.version.outputs.code }}
+          ANDROID_VERSION_NAME: ${{ steps.version.outputs.version }}
+        run: pnpm tauri android build --apk --ci
+
+      - name: Verify and name APK
+        shell: bash
+        run: |
+          source_apk="apps/keep-mobile/src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk"
+          test -f "$source_apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$source_apk"
+          mkdir -p artifacts
+          cp "$source_apk" artifacts/Keep-Android-universal.apk
+          shasum -a 256 artifacts/Keep-Android-universal.apk > artifacts/Keep-Android-universal.apk.sha256
+
+      - name: Publish GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="keep-android-v${VERSION}"
+          gh release create "$TAG" \
+            artifacts/Keep-Android-universal.apk \
+            artifacts/Keep-Android-universal.apk.sha256 \
+            --target "$GITHUB_SHA" \
+            --latest \
+            --title "Keep for Android ${VERSION}" \
+            --notes "Automatic build from ${GITHUB_SHA:0:7} on main."
+
+      - name: Publish to Raff (best effort)
+        if: env.RAFF_ENABLED == 'true'
+        continue-on-error: true
+        shell: bash
+        env:
+          RAFF_PUBLISH_TOKEN: ${{ secrets.RAFF_PUBLISH_TOKEN }}
+        run: |
+          node scripts/raff-publish.mjs \
+            --version "$VERSION" \
+            --channel beta \
+            --notes "Automatic build from ${GITHUB_SHA:0:7} on main." \
+            --checksums-file artifacts/Keep-Android-universal.apk.sha256 \
+            --artifact "artifacts/Keep-Android-universal.apk:android:apk:universal"

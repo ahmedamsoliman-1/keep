@@ -1,0 +1,38 @@
+---
+title: Keep distribution state
+tags: [keep, releases, raff, distribution]
+updated: 2026-12-19
+---
+
+# Keep distribution state
+
+- 2026-12-19: GitHub `ahmedamsoliman-1/keep` has one release, `keep-v0.1.1`,
+  with **zero assets**; only tags `keep-v0.1.0` and `keep-v0.1.1` exist. The
+  live `https://keep.aamsdn.space/download` shows "release in progress" for
+  Windows and Android; the macOS button serves the committed
+  `apps/website/public/downloads/Keep-Clipboard-0.1.0-arm64.dmg` (5.6 MB). Do
+  not delete that DMG until a real desktop build is published elsewhere.
+- 2026-12-19: The only Android auto-release run (id 50269842805, 2026-12-18,
+  branch `development`) failed with zero jobs. `gh` is not authenticated on
+  this Mac, so run logs cannot be read here. The workflow is configured for
+  pushes to `main`.
+- 2026-12-19: Current versions: desktop 0.2.0, mobile 0.3.0, VS Code 0.4.1.
+  No local dmg/exe/msi build artifacts.
+- 2026-12-19: Raff is live at `https://raff.aamsdn.space` (health 200) with
+  only product `wadah-ledger`; `keep` does not exist yet. Raff uses Upstash
+  Redis + GCS, not Prisma/Postgres. Admin write routes accept a
+  publish-scoped Bearer token; artifact upload requires `releaseId`.
+- 2026-12-19: Reviewed `raff/docs/keep-migration-plan.md` (same text as the
+  proposed Keep migration). Main corrections: there is no release history to
+  import (one empty release); fix publishing before migrating; `/check` takes
+  versionName, not versionCode; `x-raff-sha256` is absent on the GCS 302 path;
+  Keep's website has no existing admin allowlist (Phase 3 premise is false);
+  `release-native.yml` does not build a VSIX.
+- 2026-12-19: Implemented the Raff publish path: `scripts/raff-publish.mjs`
+  (create-or-get release, upload, `--replace`, `--dry-run`) and
+  `scripts/raff-publish.test.mjs` (7 mock checks, `pnpm test:raff-publish`).
+  Wired `android-auto-release.yml` (beta), `release-native.yml` (stable) and
+  `release-vscode.yml` (stable/beta), guarded by `RAFF_ENABLED` and best effort.
+  Plan rewritten at `raff/docs/keep-migration-plan.md`. Phase 0 (Raff `keep`
+  product + token in `native-release`/`vscode-release`, fix the Android release)
+  and Phase 2 (website) remain. No real publish attempted.

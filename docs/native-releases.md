@@ -5,6 +5,27 @@ Release builds run on the target operating system, produce deterministic asset
 names, generate SHA-256 checksums and GitHub build-provenance attestations, and
 publish from an existing `keep-v*` Git tag.
 
+## Automatic Android releases
+
+`.github/workflows/android-auto-release.yml` runs on every push to `main` that
+touches `apps/keep-mobile`, `packages`, the lockfile, or the workflow itself. It
+stamps an auto-incremented version (`0.3.<run_number>`), signs the universal
+APK, and publishes a GitHub Release tagged `keep-android-v<version>` with:
+
+- `Keep-Android-universal.apk`
+- `Keep-Android-universal.apk.sha256`
+
+The Android `versionCode` comes from `ANDROID_VERSION_CODE` (the workflow run
+number), so every build installs over the previous one. `/download` scans the
+most recent GitHub releases for each asset, so an Android-only release never
+hides the Windows/macOS downloads.
+
+For this to run unattended, the `native-release` environment must allow
+deployments from `main` and must not require a reviewer on every run. The
+signing secrets stay in that environment. Tagged `keep-v*` releases
+(`release-native.yml`) still build macOS, Windows (gated), and Android together
+when a named release is wanted.
+
 ## Release assets
 
 - `Keep-Clipboard-macOS-arm64.dmg`
