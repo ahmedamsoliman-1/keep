@@ -60,7 +60,6 @@ jobs:
     environment: vscode-release
     env:
       RAFF_BASE_URL: ${{ vars.RAFF_BASE_URL || 'https://raff.aamsdn.space' }}
-      RAFF_ENABLED: ${{ secrets.RAFF_PUBLISH_TOKEN != '' }}
       RAFF_PRODUCT_SLUG: keep
     defaults:
       run:
@@ -163,8 +162,8 @@ jobs:
           fi
           pnpm dlx ovsx publish "${{ steps.publish.outputs.vsix }}" -p "$OVSX_PAT"
 
+      # Runs even without a token so the log says why it cannot publish.
       - name: Publish to Raff (best effort)
-        if: env.RAFF_ENABLED == 'true'
         continue-on-error: true
         working-directory: .
         shell: bash
