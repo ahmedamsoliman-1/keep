@@ -49,3 +49,9 @@ updated: 2026-12-19
   Eight mock tests pass (`pnpm test:raff-publish`). Retry `0.3.5` with the
   manual **Publish release to Raff** workflow after pushing; `MAX_UPLOAD_MB`
   can stay at 512.
+- 2026-12-19: The 404 from `POST /api/admin/uploads` means the deployed Vercel
+  build predates the direct-upload routes, not that the release is missing.
+  Without a Bearer token Raff's middleware returns 401 and hides this; with
+  `Authorization: Bearer x` a missing route returns Next.js 404 HTML. Redeploy
+  Raff from `main` (commit `2a83879` or later) and verify the route answers 401
+  `Invalid API token`. The Keep publisher now explains this case; 9 mock tests.

@@ -41,6 +41,7 @@ const state = {
   deletes: 0,
   pending: new Map(),
   directDisabled: false,
+  uploadRouteMissing: false,
 };
 
 let base;
@@ -61,6 +62,7 @@ function resetState() {
   state.deletes = 0;
   state.pending.clear();
   state.directDisabled = false;
+  state.uploadRouteMissing = false;
 }
 
 function productPayload() {
@@ -118,6 +120,11 @@ const server = createServer(async (req, res) => {
     pending.size = raw.length;
     pending.uploaded = true;
     return send(res, 200, { ok: true });
+  }
+
+  if (state.uploadRouteMissing && url.pathname === "/api/admin/uploads") {
+    res.writeHead(404, { "content-type": "text/html" });
+    return res.end("<html><title>404</title>Not found</html>");
   }
 
   if (req.headers.authorization !== `Bearer ${TOKEN}`) {
@@ -466,4 +473,22 @@ test("falls back to multipart when direct upload is unavailable", async () => {
   assert.equal(state.uploads, 1);
   assert.equal(state.releases[0].artifacts.length, 1);
   assert.match(result.stderr, /falling back to multipart/);
+});
+
+test("explains a missing direct-upload route", async () => {
+  state.uploadRouteMissing = true;
+  const result = await run([
+    "--version",
+    "0.3.44",
+    "--channel",
+    "beta",
+    "--artifact",
+    "Keep-Android-universal.apk:android:apk:universal",
+  ]);
+
+  assert.equal(result.status, 1);
+  assert.match(
+    result.stderr,
+    /deployed build does not include the direct-upload route/,
+  );
 });

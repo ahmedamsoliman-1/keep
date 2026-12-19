@@ -233,6 +233,9 @@ function errorMessage(result) {
   if (data && typeof data === "object") {
     if (typeof data.error === "string") return data.error;
     if (typeof data.message === "string") return data.message;
+    if (typeof data.raw === "string" && data.raw.trim()) {
+      return data.raw.replace(/\s+/g, " ").trim().slice(0, 200);
+    }
   }
   return `HTTP ${result?.status ?? "?"}`;
 }
@@ -362,6 +365,11 @@ async function uploadDirect(releaseId, artifact, token) {
   });
 
   if (!presign.ok) {
+    if (presign.status === 404) {
+      fail(
+        "Raff returned 404 for /api/admin/uploads. The deployed build does not include the direct-upload route; redeploy Raff from the commit that adds src/app/api/admin/uploads, then retry.",
+      );
+    }
     if (presign.status === 401) {
       fail("Raff rejected the token (401). Check RAFF_PUBLISH_TOKEN.");
     }
