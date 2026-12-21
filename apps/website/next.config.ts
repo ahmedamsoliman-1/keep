@@ -1,5 +1,6 @@
 import { loadEnvConfig } from "@next/env";
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 const workspaceRoot = new URL("../..", import.meta.url).pathname;
 loadEnvConfig(
@@ -36,4 +37,16 @@ const nextConfig: NextConfig = {
   ],
 };
 
-export default nextConfig;
+export default withSentryConfig(nextConfig, {
+  org: "aamsdn",
+  project: "keep",
+
+  // Build-time auth token for source-map upload (set in Vercel, never committed)
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+
+  // Upload a wider set of client files for readable production stack traces
+  widenClientFileUpload: true,
+
+  // Only print upload logs in CI
+  silent: !process.env.CI,
+});
